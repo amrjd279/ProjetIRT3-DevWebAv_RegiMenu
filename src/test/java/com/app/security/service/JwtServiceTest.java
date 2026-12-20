@@ -34,14 +34,6 @@ class JwtServiceTest {
         assertTrue(jwtService.validateToken(token, user));
     }
 
-    // =========================================================================
-    // TODO: ÉTUDIANT (Test 2/3) — Vérifier qu'un jeton est refusé pour un autre utilisateur
-    // Indice :
-    // 1. Créer deux SecurityUser différents (userA et userB).
-    // 2. Générer un token pour userA.
-    // 3. Vérifier avec assertFalse(jwtService.validateToken(token, userB)).
-    // N'oubliez pas d'ajouter @Test au-dessus de la méthode !
-    // =========================================================================
     @Test
     void shouldRejectTokenForAnotherUser() {
         SecurityUser userA = new SecurityUser(1L, "bastien", "bastien@regimenu.com", "hashed", "ROLE_USER");
@@ -51,15 +43,6 @@ class JwtServiceTest {
         assertFalse(jwtService.validateToken(token, userB));
     }
 
-
-    // =========================================================================
-    // TODO: ÉTUDIANT (Test 3/3) — Vérifier qu'un jeton expiré lève ExpiredJwtException
-    // Indice :
-    // 1. Instancier un JwtService avec une expiration négative ou nulle (ex: -1000L).
-    // 2. Générer un token pour un SecurityUser.
-    // 3. Vérifier avec assertThrows(io.jsonwebtoken.ExpiredJwtException.class, ...)
-    //    lors de l'appel à jwtService.extractUsername(token) ou validateToken(token, user).
-    // =========================================================================
     @Test
     void shouldRejectExpiredToken() {
         JwtService expiredJwtService = new JwtService(TEST_SECRET, -1000L);

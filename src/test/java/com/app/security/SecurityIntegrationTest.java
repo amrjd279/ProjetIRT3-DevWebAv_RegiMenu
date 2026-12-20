@@ -52,16 +52,6 @@ class SecurityIntegrationTest {
         mockMvc.perform(post("/api/meals/regenerate"))
                 .andExpect(status().isUnauthorized());
     }
-
-    // =========================================================================
-    // TODO: ÉTUDIANT (Test 2/3) — Tester le cycle complet Register -> Login -> GET /api/auth/me
-    // Indice :
-    // 1. Envoyer un POST /api/auth/register en JSON (username, email, password) -> attendre 201 Created.
-    // 2. Envoyer un POST /api/auth/login en JSON (identifier = email ou username, password) -> attendre 200 OK
-    //    et extraire le champ "token" de la réponse JSON (via ObjectMapper).
-    // 3. Envoyer un GET /api/auth/me avec le header .header("Authorization", "Bearer " + token)
-    //    et vérifier que le statut est 200 OK et que le username retourné correspond.
-    // =========================================================================
     @Test
     void shouldRegisterLoginAndAccessAuthenticatedEndpoint() throws Exception {
         // Étape 1 : Register
