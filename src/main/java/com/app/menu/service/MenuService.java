@@ -174,7 +174,6 @@ public class MenuService {
     /**
      * Récupère les détails complets d'un plat par son identifiant.
      */
-    @Transactional(readOnly = true)
     public MealDetailDto getMealDetails(Long id, Long userProfileId) {
         log.info("Récupération des détails pour le plat id={}", id);
         MealDetailDto detail = recipeGateway.getRecipeDetails(id);
