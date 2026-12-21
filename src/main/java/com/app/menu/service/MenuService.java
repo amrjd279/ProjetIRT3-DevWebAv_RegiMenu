@@ -6,6 +6,7 @@ import com.app.menu.entity.DailyMenu;
 import com.app.menu.exception.MenuAlreadyValidatedException;
 import com.app.menu.model.MealDetailDto;
 import com.app.menu.model.MealDto;
+import com.app.menu.model.MealType;
 import com.app.menu.model.MealsResponseDto;
 import com.app.menu.repository.DailyMenuRepository;
 import com.app.profile.entity.DietaryPreferences;
@@ -18,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
@@ -90,9 +92,18 @@ public class MenuService {
             log.info("Régénération d'un menu standard pour visiteur anonyme");
         }
 
-        // Appel externe via RecipeGateway
-        List<MealDto> generatedMeals = recipeGateway.getRandomRecipes(3, tags);
-        if (userProfileId != null) {
+        // Appel externe ciblé par créneau (Petit-déjeuner, Déjeuner, Dîner) via RecipeGateway
+        List<MealDto> generatedMeals = new ArrayList<>();
+        for (MealType mealType : MealType.values()) {
+            List<String> slotTags = new ArrayList<>(tags);
+            slotTags.add(mealType.getSpoonacularTag());
+            List<MealDto> slotResult = recipeGateway.getRandomRecipes(1, slotTags);
+            if (!slotResult.isEmpty()) {
+                generatedMeals.add(slotResult.get(0).withMealType(mealType));
+            }
+        }
+
+        if (userProfileId != null && !generatedMeals.isEmpty()) {
             profileService.incrementRequestCount(userProfileId, generatedMeals.size());
         }
 
@@ -106,6 +117,47 @@ public class MenuService {
 
         log.info("Nouveau menu du jour enregistré en base de données avec succès");
         return new MealsResponseDto(generatedMeals);
+    }
+
+    /**
+     * Régénère uniquement un créneau spécifique du menu du jour (BREAKFAST, LUNCH ou DINNER).
+     */
+    public MealsResponseDto regenerateMealSlot(Long userProfileId, MealType mealType) {
+        if (userProfileId == null) {
+            throw new IllegalArgumentException("L'utilisateur doit être connecté pour régénérer un plat.");
+        }
+
+        LocalDate today = LocalDate.now();
+        Optional<DailyMenu> existingOpt = dailyMenuRepository.findTopByMenuDateAndUserProfileIdOrderByGeneratedAtDesc(today, userProfileId);
+        if (existingOpt.isEmpty()) {
+            return regenerateTodayMenu(userProfileId);
+        }
+
+        DailyMenu menu = existingOpt.get();
+        if (menu.isValidated()) {
+            log.info("Le menu du jour pour userId={} est déjà validé, régénération du créneau {} interdite.", userProfileId, mealType);
+            throw new MenuAlreadyValidatedException("Le menu du jour est déjà validé et ne peut pas être modifié.");
+        }
+
+        DietaryPreferences prefs = profileService.getPreferences(userProfileId);
+        List<String> slotTags = new ArrayList<>(prefs.toSpoonacularTags());
+        slotTags.add(mealType.getSpoonacularTag());
+
+        List<MealDto> slotResult = recipeGateway.getRandomRecipes(1, slotTags);
+        profileService.incrementRequestCount(userProfileId, 1);
+
+        if (!slotResult.isEmpty()) {
+            MealDto newMealDto = slotResult.get(0).withMealType(mealType);
+            DailyMeal newMealEntity = toDailyMeal(newMealDto);
+            dailyMenuRepository.replaceMealByType(menu.getId(), mealType, newMealEntity);
+
+            List<MealDto> updatedMeals = menu.getMeals().stream()
+                    .map(m -> m.getMealType() == mealType ? newMealDto : toMealDto(m))
+                    .toList();
+            return new MealsResponseDto(updatedMeals, false, null);
+        }
+
+        return getTodayMenu(userProfileId);
     }
 
     /**
@@ -190,7 +242,8 @@ public class MenuService {
                 entity.getImageUrl(),
                 entity.getReadyInMinutes(),
                 entity.getIsVegetarian(),
-                entity.getIsVegan()
+                entity.getIsVegan(),
+                entity.getMealType()
         );
     }
 
@@ -201,7 +254,8 @@ public class MenuService {
                 dto.imageUrl(),
                 dto.readyInMinutes(),
                 dto.isVegetarian(),
-                dto.isVegan()
+                dto.isVegan(),
+                dto.mealType()
         );
     }
 }

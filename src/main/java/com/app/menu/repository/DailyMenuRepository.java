@@ -1,6 +1,8 @@
 package com.app.menu.repository;
 
+import com.app.menu.entity.DailyMeal;
 import com.app.menu.entity.DailyMenu;
+import com.app.menu.model.MealType;
 
 import java.time.LocalDate;
 import java.util.Optional;
@@ -18,4 +20,6 @@ public interface DailyMenuRepository {
     DailyMenu save(DailyMenu dailyMenu);
 
     void updateValidationStatus(Long menuId, boolean isValidated, java.time.LocalDateTime validatedAt);
+
+    void replaceMealByType(Long dailyMenuId, MealType mealType, DailyMeal newMeal);
 }

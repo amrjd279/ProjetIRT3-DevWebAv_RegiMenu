@@ -2,6 +2,7 @@ package com.app.menu.repository;
 
 import com.app.menu.entity.DailyMeal;
 import com.app.menu.entity.DailyMenu;
+import com.app.menu.model.MealType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
@@ -109,8 +110,8 @@ public class DailyMenuJdbcRepository implements DailyMenuRepository {
 
         if (dailyMenu.getMeals() != null && !dailyMenu.getMeals().isEmpty()) {
             String insertMealSql = """
-                INSERT INTO daily_meals (daily_menu_id, external_recipe_id, title, image_url, ready_in_minutes, is_vegetarian, is_vegan)
-                VALUES (:dailyMenuId, :externalRecipeId, :title, :imageUrl, :readyInMinutes, :isVegetarian, :isVegan)
+                INSERT INTO daily_meals (daily_menu_id, external_recipe_id, title, image_url, ready_in_minutes, is_vegetarian, is_vegan, meal_type)
+                VALUES (:dailyMenuId, :externalRecipeId, :title, :imageUrl, :readyInMinutes, :isVegetarian, :isVegan, :mealType)
                 """;
 
             for (DailyMeal meal : dailyMenu.getMeals()) {
@@ -125,6 +126,7 @@ public class DailyMenuJdbcRepository implements DailyMenuRepository {
                         .param("readyInMinutes", meal.getReadyInMinutes())
                         .param("isVegetarian", meal.getIsVegetarian() != null ? meal.getIsVegetarian() : false)
                         .param("isVegan", meal.getIsVegan() != null ? meal.getIsVegan() : false)
+                        .param("mealType", meal.getMealType() != null ? meal.getMealType().name() : MealType.LUNCH.name())
                         .update(mealKeyHolder, "id");
 
                 Number mealKey = mealKeyHolder.getKey();
@@ -139,7 +141,7 @@ public class DailyMenuJdbcRepository implements DailyMenuRepository {
 
     private void loadMealsForMenu(DailyMenu menu) {
         String sql = """
-            SELECT id, daily_menu_id, external_recipe_id, title, image_url, ready_in_minutes, is_vegetarian, is_vegan
+            SELECT id, daily_menu_id, external_recipe_id, title, image_url, ready_in_minutes, is_vegetarian, is_vegan, meal_type
             FROM daily_meals
             WHERE daily_menu_id = :dailyMenuId
             ORDER BY id ASC
@@ -147,19 +149,50 @@ public class DailyMenuJdbcRepository implements DailyMenuRepository {
 
         List<DailyMeal> meals = jdbcClient.sql(sql)
                 .param("dailyMenuId", menu.getId())
-                .query((rs, rowNum) -> new DailyMeal(
-                        rs.getLong("id"),
-                        rs.getLong("daily_menu_id"),
-                        rs.getLong("external_recipe_id"),
-                        rs.getString("title"),
-                        rs.getString("image_url"),
-                        rs.getInt("ready_in_minutes"),
-                        rs.getBoolean("is_vegetarian"),
-                        rs.getBoolean("is_vegan")
-                ))
+                .query((rs, rowNum) -> {
+                    String rawType = rs.getString("meal_type");
+                    MealType mealType = (rawType != null) ? MealType.valueOf(rawType) : MealType.LUNCH;
+                    return new DailyMeal(
+                            rs.getLong("id"),
+                            rs.getLong("daily_menu_id"),
+                            rs.getLong("external_recipe_id"),
+                            rs.getString("title"),
+                            rs.getString("image_url"),
+                            rs.getInt("ready_in_minutes"),
+                            rs.getBoolean("is_vegetarian"),
+                            rs.getBoolean("is_vegan"),
+                            mealType
+                    );
+                })
                 .list();
 
         menu.setMeals(meals);
+    }
+
+    @Override
+    @Transactional
+    public void replaceMealByType(Long dailyMenuId, MealType mealType, DailyMeal newMeal) {
+        String sql = """
+            UPDATE daily_meals
+            SET external_recipe_id = :externalRecipeId,
+                title = :title,
+                image_url = :imageUrl,
+                ready_in_minutes = :readyInMinutes,
+                is_vegetarian = :isVegetarian,
+                is_vegan = :isVegan
+            WHERE daily_menu_id = :dailyMenuId AND meal_type = :mealType
+            """;
+
+        jdbcClient.sql(sql)
+                .param("externalRecipeId", newMeal.getExternalRecipeId())
+                .param("title", newMeal.getTitle())
+                .param("imageUrl", newMeal.getImageUrl())
+                .param("readyInMinutes", newMeal.getReadyInMinutes())
+                .param("isVegetarian", newMeal.getIsVegetarian() != null ? newMeal.getIsVegetarian() : false)
+                .param("isVegan", newMeal.getIsVegan() != null ? newMeal.getIsVegan() : false)
+                .param("dailyMenuId", dailyMenuId)
+                .param("mealType", mealType.name())
+                .update();
     }
 
     @Override

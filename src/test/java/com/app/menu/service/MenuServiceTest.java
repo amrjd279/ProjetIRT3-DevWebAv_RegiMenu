@@ -5,8 +5,10 @@ import com.app.menu.entity.DailyMeal;
 import com.app.menu.entity.DailyMenu;
 import com.app.menu.exception.MenuAlreadyValidatedException;
 import com.app.menu.model.MealDto;
+import com.app.menu.model.MealType;
 import com.app.menu.model.MealsResponseDto;
 import com.app.menu.repository.DailyMenuRepository;
+import com.app.profile.entity.DietaryPreferences;
 import com.app.profile.service.ProfileService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -86,5 +88,67 @@ class MenuServiceTest {
                 .hasMessageContaining("L'utilisateur doit être connecté");
 
         verifyNoInteractions(dailyMenuRepository);
+    }
+
+    @Test
+    void shouldGenerateThreeMealsWithDistinctMealTypes() {
+        Long userId = 42L;
+        when(dailyMenuRepository.findTopByMenuDateAndUserProfileIdOrderByGeneratedAtDesc(LocalDate.now(), userId))
+                .thenReturn(Optional.empty());
+        when(profileService.getPreferences(userId)).thenReturn(new DietaryPreferences());
+        when(recipeGateway.getRandomRecipes(eq(1), anyList())).thenReturn(
+                List.of(new MealDto(101L, "Pancakes", "img1", 15, true, false)),
+                List.of(new MealDto(102L, "Salade", "img2", 20, true, true)),
+                List.of(new MealDto(103L, "Saumon", "img3", 30, false, false))
+        );
+
+        MealsResponseDto response = menuService.regenerateTodayMenu(userId);
+
+        assertThat(response.meals()).hasSize(3);
+        assertThat(response.meals().get(0).mealType()).isEqualTo(MealType.BREAKFAST);
+        assertThat(response.meals().get(1).mealType()).isEqualTo(MealType.LUNCH);
+        assertThat(response.meals().get(2).mealType()).isEqualTo(MealType.DINNER);
+        verify(profileService).incrementRequestCount(userId, 3);
+    }
+
+    @Test
+    void shouldRegenerateSingleMealSlotSuccessfully() {
+        Long userId = 42L;
+        LocalDate today = LocalDate.now();
+        DailyMeal breakfast = new DailyMeal(1L, 10L, 101L, "Pancakes", "img1", 15, true, false, MealType.BREAKFAST);
+        DailyMeal lunch = new DailyMeal(2L, 10L, 102L, "Ancien Déjeuner", "img2", 20, true, false, MealType.LUNCH);
+        DailyMeal dinner = new DailyMeal(3L, 10L, 103L, "Saumon", "img3", 30, false, false, MealType.DINNER);
+        DailyMenu existingMenu = new DailyMenu(10L, userId, today, LocalDateTime.now(), false, null, List.of(breakfast, lunch, dinner));
+
+        when(dailyMenuRepository.findTopByMenuDateAndUserProfileIdOrderByGeneratedAtDesc(today, userId))
+                .thenReturn(Optional.of(existingMenu));
+        when(profileService.getPreferences(userId)).thenReturn(new DietaryPreferences());
+        when(recipeGateway.getRandomRecipes(eq(1), anyList()))
+                .thenReturn(List.of(new MealDto(202L, "Nouveau Déjeuner", "img2_new", 25, true, true)));
+
+        MealsResponseDto response = menuService.regenerateMealSlot(userId, MealType.LUNCH);
+
+        assertThat(response.meals()).hasSize(3);
+        assertThat(response.meals().get(0).title()).isEqualTo("Pancakes");
+        assertThat(response.meals().get(1).title()).isEqualTo("Nouveau Déjeuner");
+        assertThat(response.meals().get(1).mealType()).isEqualTo(MealType.LUNCH);
+        assertThat(response.meals().get(2).title()).isEqualTo("Saumon");
+        verify(dailyMenuRepository).replaceMealByType(eq(10L), eq(MealType.LUNCH), any(DailyMeal.class));
+        verify(profileService).incrementRequestCount(userId, 1);
+    }
+
+    @Test
+    void shouldBlockSlotRegenerationWhenMenuIsValidated() {
+        Long userId = 42L;
+        LocalDate today = LocalDate.now();
+        DailyMenu validatedMenu = new DailyMenu(10L, userId, today, LocalDateTime.now(), true, LocalDateTime.now(), List.of());
+
+        when(dailyMenuRepository.findTopByMenuDateAndUserProfileIdOrderByGeneratedAtDesc(today, userId))
+                .thenReturn(Optional.of(validatedMenu));
+
+        assertThatThrownBy(() -> menuService.regenerateMealSlot(userId, MealType.DINNER))
+                .isInstanceOf(MenuAlreadyValidatedException.class);
+
+        verifyNoInteractions(recipeGateway);
     }
 }

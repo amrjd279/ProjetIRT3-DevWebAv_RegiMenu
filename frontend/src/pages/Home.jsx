@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import {
   getTodayMeals,
   regenerateMeals,
+  regenerateMealSlot,
   validateTodayMeals,
   getUserProfile,
   getToken,
@@ -18,6 +19,7 @@ export default function Home() {
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [regeneratingSlot, setRegeneratingSlot] = useState(null);
   const [validating, setValidating] = useState(false);
 
   useEffect(() => {
@@ -75,6 +77,50 @@ export default function Home() {
       console.error("Erreur lors de la régénération du menu", error);
     } finally {
       setRefreshing(false);
+    }
+  };
+
+  const handleRegenerateSlot = async (mealType) => {
+    if (isValidated) {
+      window.alert("Ce menu a déjà été validé pour aujourd'hui et ne peut plus être modifié.");
+      return;
+    }
+
+    setRegeneratingSlot(mealType);
+    try {
+      const result = await regenerateMealSlot(mealType);
+      setMeals(result.meals || []);
+      setIsValidated(Boolean(result.validated));
+      setValidatedAt(result.validatedAt || null);
+    } catch (error) {
+      if (error.response?.status === 409) {
+        window.alert("Le menu du jour a déjà été validé et ne peut plus être modifié.");
+        setIsValidated(true);
+        return;
+      }
+
+      if (error.response?.status === 401) {
+        window.alert('Vous devez être connecté pour changer un plat.');
+        navigate('/login');
+        return;
+      }
+
+      console.error(`Erreur lors de la régénération du créneau ${mealType}`, error);
+    } finally {
+      setRegeneratingSlot(null);
+    }
+  };
+
+  const getMealSlotLabel = (mealType, index) => {
+    switch (mealType) {
+      case 'BREAKFAST':
+        return 'Petit-déjeuner';
+      case 'LUNCH':
+        return 'Déjeuner';
+      case 'DINNER':
+        return 'Dîner';
+      default:
+        return `Repas #${index + 1}`;
     }
   };
 
@@ -228,8 +274,18 @@ export default function Home() {
       <div className="meals-grid">
         {meals.map((meal, index) => (
           <div key={meal.id || index} className="proposition-card-wrapper">
-            <div className="proposition-tag">Repas #{index + 1}</div>
+            <div className="proposition-tag">{getMealSlotLabel(meal.mealType, index)}</div>
             <MealCard meal={meal} />
+            {!isValidated && meal.mealType && (
+              <button
+                type="button"
+                className="slot-regenerate-btn"
+                onClick={() => handleRegenerateSlot(meal.mealType)}
+                disabled={regeneratingSlot === meal.mealType || refreshing}
+              >
+                {regeneratingSlot === meal.mealType ? 'Changement...' : 'Changer ce plat'}
+              </button>
+            )}
           </div>
         ))}
       </div>

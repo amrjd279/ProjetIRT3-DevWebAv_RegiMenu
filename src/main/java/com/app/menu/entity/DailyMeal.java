@@ -1,5 +1,7 @@
 package com.app.menu.entity;
 
+import com.app.menu.model.MealType;
+
 /**
  * Modèle de domaine représentant un plat associé à un menu quotidien en base de données.
  * (Persistance gérée via Spring JdbcClient conformément au cahier des charges).
@@ -14,19 +16,29 @@ public class DailyMeal {
     private Integer readyInMinutes;
     private Boolean isVegetarian;
     private Boolean isVegan;
+    private MealType mealType = MealType.LUNCH;
 
     public DailyMeal() {}
 
     public DailyMeal(Long externalRecipeId, String title, String imageUrl, Integer readyInMinutes, Boolean isVegetarian, Boolean isVegan) {
+        this(externalRecipeId, title, imageUrl, readyInMinutes, isVegetarian, isVegan, MealType.LUNCH);
+    }
+
+    public DailyMeal(Long externalRecipeId, String title, String imageUrl, Integer readyInMinutes, Boolean isVegetarian, Boolean isVegan, MealType mealType) {
         this.externalRecipeId = externalRecipeId;
         this.title = title;
         this.imageUrl = imageUrl;
         this.readyInMinutes = readyInMinutes;
         this.isVegetarian = isVegetarian;
         this.isVegan = isVegan;
+        this.mealType = (mealType != null) ? mealType : MealType.LUNCH;
     }
 
     public DailyMeal(Long id, Long dailyMenuId, Long externalRecipeId, String title, String imageUrl, Integer readyInMinutes, Boolean isVegetarian, Boolean isVegan) {
+        this(id, dailyMenuId, externalRecipeId, title, imageUrl, readyInMinutes, isVegetarian, isVegan, MealType.LUNCH);
+    }
+
+    public DailyMeal(Long id, Long dailyMenuId, Long externalRecipeId, String title, String imageUrl, Integer readyInMinutes, Boolean isVegetarian, Boolean isVegan, MealType mealType) {
         this.id = id;
         this.dailyMenuId = dailyMenuId;
         this.externalRecipeId = externalRecipeId;
@@ -35,6 +47,15 @@ public class DailyMeal {
         this.readyInMinutes = readyInMinutes;
         this.isVegetarian = isVegetarian;
         this.isVegan = isVegan;
+        this.mealType = (mealType != null) ? mealType : MealType.LUNCH;
+    }
+
+    public MealType getMealType() {
+        return mealType;
+    }
+
+    public void setMealType(MealType mealType) {
+        this.mealType = (mealType != null) ? mealType : MealType.LUNCH;
     }
 
     public Long getId() {
