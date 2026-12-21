@@ -1,19 +1,5 @@
 package com.app.menu.service;
 
-import com.app.menu.RecipeGateway;
-import com.app.menu.entity.DailyMeal;
-import com.app.menu.entity.DailyMenu;
-import com.app.menu.exception.MenuAlreadyValidatedException;
-import com.app.menu.model.MealDto;
-import com.app.menu.model.MealsResponseDto;
-import com.app.menu.repository.DailyMenuRepository;
-import com.app.profile.service.ProfileService;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -21,9 +7,25 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.*;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import com.app.menu.RecipeGateway;
+import com.app.menu.entity.DailyMeal;
+import com.app.menu.entity.DailyMenu;
+import com.app.menu.exception.MenuAlreadyValidatedException;
+import com.app.menu.model.MealsResponseDto;
+import com.app.menu.model.MenuHistoryDto;
+import com.app.menu.repository.DailyMenuRepository;
+import com.app.profile.service.ProfileService;
 
 @ExtendWith(MockitoExtension.class)
 class MenuServiceTest {
@@ -85,6 +87,35 @@ class MenuServiceTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("L'utilisateur doit être connecté");
 
+        verifyNoInteractions(dailyMenuRepository);
+    }
+
+    // ===== US 14 : historique des menus validés =====
+
+    @Test
+    void shouldReturnValidatedMenuHistory() {
+        Long userId = 42L;
+        LocalDate yesterday = LocalDate.now().minusDays(1);
+        DailyMeal meal = new DailyMeal(1L, 10L, 100L, "Salade César", "http://image.jpg", 15, true, false);
+        DailyMenu menu = new DailyMenu(10L, userId, yesterday, yesterday.atTime(8, 0), true, yesterday.atTime(12, 0), List.of(meal));
+
+        when(dailyMenuRepository.findValidatedByUserProfileIdBefore(userId, LocalDate.now()))
+                .thenReturn(List.of(menu));
+
+        List<MenuHistoryDto> history = menuService.getValidatedMenuHistory(userId);
+
+        assertThat(history).hasSize(1);
+        assertThat(history.get(0).date()).isEqualTo(yesterday);
+        assertThat(history.get(0).validatedAt()).isNotNull();
+        assertThat(history.get(0).meals()).hasSize(1);
+        assertThat(history.get(0).meals().get(0).title()).isEqualTo("Salade César");
+        verifyNoInteractions(recipeGateway);
+    }
+
+    @Test
+    void shouldRejectHistoryForAnonymousUser() {
+        assertThatThrownBy(() -> menuService.getValidatedMenuHistory(null))
+                .isInstanceOf(IllegalArgumentException.class);
         verifyNoInteractions(dailyMenuRepository);
     }
 }
