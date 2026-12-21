@@ -10,5 +10,14 @@ public record MealDto(
         String imageUrl,
         Integer readyInMinutes,
         Boolean isVegetarian,
-        Boolean isVegan
-) {}
+        Boolean isVegan,
+        MealType mealType
+) {
+    public MealDto(Long id, String title, String imageUrl, Integer readyInMinutes, Boolean isVegetarian, Boolean isVegan) {
+        this(id, title, imageUrl, readyInMinutes, isVegetarian, isVegan, null);
+    }
+
+    public MealDto withMealType(MealType mealType) {
+        return new MealDto(id, title, imageUrl, readyInMinutes, isVegetarian, isVegan, mealType);
+    }
+}

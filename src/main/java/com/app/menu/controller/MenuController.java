@@ -2,6 +2,7 @@ package com.app.menu.controller;
 
 import java.util.List;
 
+import com.app.menu.model.MealType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -62,6 +63,20 @@ public class MenuController {
         Long userId = (currentUser != null) ? currentUser.getId() : null;
         log.info("Requête POST /api/meals/regenerate reçue pour userId={}", userId);
         MealsResponseDto response = menuService.regenerateTodayMenu(userId);
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Endpoint POST /api/meals/regenerate/{mealType} (US 15)
+     * Régénère uniquement le plat correspondant au créneau (BREAKFAST, LUNCH, DINNER).
+     */
+    @PostMapping("/regenerate/{mealType}")
+    public ResponseEntity<MealsResponseDto> regenerateMealSlot(
+            @PathVariable("mealType") MealType mealType,
+            @AuthenticationPrincipal SecurityUser currentUser) {
+        Long userId = (currentUser != null) ? currentUser.getId() : null;
+        log.info("Requête POST /api/meals/regenerate/{} reçue pour userId={}", mealType, userId);
+        MealsResponseDto response = menuService.regenerateMealSlot(userId, mealType);
         return ResponseEntity.ok(response);
     }
 

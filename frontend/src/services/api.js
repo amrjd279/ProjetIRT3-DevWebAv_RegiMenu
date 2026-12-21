@@ -193,6 +193,21 @@ export const regenerateMeals = async () => {
 };
 
 /**
+ * Régénère uniquement un créneau spécifique (BREAKFAST, LUNCH, DINNER).
+ */
+export const regenerateMealSlot = async (mealType) => {
+  const response = await axios.post(
+    `${API_BASE_URL}/meals/regenerate/${mealType}`,
+  );
+
+  return {
+    meals: response.data.meals || [],
+    validated: Boolean(response.data.validated),
+    validatedAt: response.data.validatedAt || null,
+  };
+};
+
+/**
  * Valide et verrouille le menu du jour pour l'utilisateur connecté (US 13 / v1.0).
  */
 export const validateTodayMeals = async () => {
