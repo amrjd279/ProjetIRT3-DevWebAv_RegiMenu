@@ -8,18 +8,23 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.app.clientapi.SpoonacularApiException;
 import com.app.menu.model.MealsResponseDto;
 import com.app.menu.service.MenuService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+
+import static org.hamcrest.Matchers.containsString;
 
 /**
  * Tests d'intégration de la chaîne Spring Security + JWT
@@ -237,5 +242,25 @@ class SecurityIntegrationTest {
         // US 14 : /api/meals/history ne doit pas être rendu public par la règle "/api/meals/*"
         mockMvc.perform(get("/api/meals/history"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void shouldReturnQuotaErrorWithoutTreatingItAsAnExpiredSession() throws Exception {
+        when(menuService.getMealDetails(42L, null))
+                .thenThrow(SpoonacularApiException.fromUpstreamStatus(HttpStatusCode.valueOf(402)));
+
+        mockMvc.perform(get("/api/meals/42"))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.message").value(containsString("quota")));
+    }
+
+    @Test
+    void shouldNotExposeAnInvalidSpoonacularKeyAsAnAuthenticationError() throws Exception {
+        when(menuService.getMealDetails(42L, null))
+                .thenThrow(SpoonacularApiException.fromUpstreamStatus(HttpStatusCode.valueOf(401)));
+
+        mockMvc.perform(get("/api/meals/42"))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.message").value(containsString("SPOONACULAR_API_KEY")));
     }
 }

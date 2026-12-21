@@ -4,6 +4,7 @@ import {
   addFavorite,
   getFavorites,
   getRecipeDetails,
+  getToken,
   removeFavorite,
 } from '../services/api';
 import './RecipeDetail.css';
@@ -48,6 +49,7 @@ export default function RecipeDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [recipe, setRecipe] = useState(null);
+  const [loadError, setLoadError] = useState('');
   const [loading, setLoading] = useState(true);
   const [favorite, setFavorite] = useState(false);
   const [savingFavorite, setSavingFavorite] = useState(false);
@@ -58,15 +60,28 @@ export default function RecipeDetail() {
         setRecipe(data);
         setLoading(false);
       })
-      .catch(() => setLoading(false));
-
-    getFavorites()
-      .then((favorites) => {
-        setFavorite(favorites.some((item) => String(item.id) === String(id)));
-      })
       .catch((error) => {
-        console.error('Impossible de charger les favoris.', error);
+        const status = error.response?.status;
+        const apiMessage = error.response?.data?.message;
+        if (status === 429) {
+          setLoadError(apiMessage || 'Le quota de l’API recettes est épuisé. Réessayez plus tard ou configurez une autre clé API.');
+        } else if (status === 503) {
+          setLoadError(apiMessage || 'L’API recettes est indisponible ou sa clé est invalide. Vérifiez sa configuration.');
+        } else {
+          setLoadError(apiMessage || 'Impossible de charger les détails de cette recette.');
+        }
+        setLoading(false);
       });
+
+    if (getToken()) {
+      getFavorites()
+        .then((favorites) => {
+          setFavorite(favorites.some((item) => String(item.id) === String(id)));
+        })
+        .catch((error) => {
+          console.error('Impossible de charger les favoris.', error);
+        });
+    }
   }, [id]);
 
   const handleFavorite = async () => {
@@ -98,8 +113,9 @@ export default function RecipeDetail() {
 
   if (!recipe) {
     return (
-      <div className="loader-container">
-        <h2>Recette introuvable</h2>
+      <div className="loader-container recipe-load-error">
+        <h2>Impossible d’afficher cette recette</h2>
+        <p role="alert">{loadError || 'Cette recette est introuvable ou temporairement indisponible.'}</p>
         <button className="back-btn" onClick={() => navigate('/')}>Retour à l'accueil</button>
       </div>
     );
