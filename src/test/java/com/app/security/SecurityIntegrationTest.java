@@ -1,26 +1,25 @@
 package com.app.security;
 
-import com.app.menu.model.MealsResponseDto;
-import com.app.menu.service.MenuService;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import static org.mockito.Mockito.when;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
-
-import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.app.menu.model.MealsResponseDto;
+import com.app.menu.service.MenuService;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 /**
  * Tests d'intégration de la chaîne Spring Security + JWT
@@ -230,6 +229,13 @@ class SecurityIntegrationTest {
         mockMvc.perform(post("/api/auth/login")
                 .contentType("application/json")
                 .content(loginJson))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void shouldRejectUnauthenticatedMenuHistoryRequest() throws Exception {
+        // US 14 : /api/meals/history ne doit pas être rendu public par la règle "/api/meals/*"
+        mockMvc.perform(get("/api/meals/history"))
                 .andExpect(status().isUnauthorized());
     }
 }
