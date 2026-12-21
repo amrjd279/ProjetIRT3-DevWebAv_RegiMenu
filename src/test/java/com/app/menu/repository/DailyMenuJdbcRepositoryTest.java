@@ -1,18 +1,18 @@
 package com.app.menu.repository;
 
-import com.app.menu.entity.DailyMeal;
-import com.app.menu.entity.DailyMenu;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDate;
-import java.util.List;
-import java.util.Optional;
-
-import static org.assertj.core.api.Assertions.assertThat;
+import com.app.menu.entity.DailyMeal;
+import com.app.menu.entity.DailyMenu;
 
 /**
  * Tests d'intégration de la couche persistance avec Spring JdbcClient.
@@ -113,5 +113,38 @@ class DailyMenuJdbcRepositoryTest {
         Optional<DailyMenu> resultOpt = dailyMenuRepository.findTopByMenuDateAndUserProfileIdOrderByGeneratedAtDesc(yesterday, 999L);
         assertThat(resultOpt).isEmpty();
     }
-}
 
+    /**
+     * US 14 : seuls les menus validés des jours précédents de l'utilisateur sont renvoyés,
+     * du plus récent au plus ancien, avec leurs plats.
+     */
+    @Test
+    @DisplayName("Devrait renvoyer l'historique des menus validés des jours précédents")
+    void shouldFindValidatedMenusBeforeDate() {
+        Long userId = 77L;
+        LocalDate today = LocalDate.now();
+
+        DailyMenu yesterday = saveMenu(userId, today.minusDays(1), true);
+        DailyMenu threeDaysAgo = saveMenu(userId, today.minusDays(3), true);
+        saveMenu(userId, today.minusDays(2), false); // non validé -> exclu
+        saveMenu(userId, today, true);               // aujourd'hui -> exclu
+        saveMenu(88L, today.minusDays(1), true);     // autre utilisateur -> exclu
+
+        List<DailyMenu> history = dailyMenuRepository.findValidatedByUserProfileIdBefore(userId, today);
+
+        assertThat(history).extracting(DailyMenu::getId)
+                .containsExactly(yesterday.getId(), threeDaysAgo.getId());
+        assertThat(history.get(0).getMeals()).hasSize(1);
+        assertThat(history.get(0).getMeals().get(0).getTitle()).isEqualTo("Plat " + today.minusDays(1));
+    }
+
+    private DailyMenu saveMenu(Long userId, LocalDate date, boolean validated) {
+        DailyMenu menu = new DailyMenu(userId, date);
+        menu.setMeals(List.of(new DailyMeal(1000L + date.getDayOfMonth(), "Plat " + date, null, 20, false, false)));
+        DailyMenu saved = dailyMenuRepository.save(menu);
+        if (validated) {
+            dailyMenuRepository.updateValidationStatus(saved.getId(), true, date.atTime(12, 0));
+        }
+        return saved;
+    }
+}

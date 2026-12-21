@@ -1,7 +1,10 @@
 package com.app.menu.repository;
 
-import com.app.menu.entity.DailyMeal;
-import com.app.menu.entity.DailyMenu;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+
 import com.app.menu.model.MealType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
@@ -9,10 +12,8 @@ import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Optional;
+import com.app.menu.entity.DailyMeal;
+import com.app.menu.entity.DailyMenu;
 
 /**
  * Implémentation du repository Menu utilisant Spring JdbcClient (exigé par le cahier des charges).
@@ -80,6 +81,39 @@ public class DailyMenuJdbcRepository implements DailyMenuRepository {
 
         menuOpt.ifPresent(this::loadMealsForMenu);
         return menuOpt;
+    }
+
+    /**
+     * US 14 : historique des menus validés des jours précédents pour un utilisateur.
+     * Tri chronologique décroissant (le plus récent en premier).
+     */
+    @Override
+    public List<DailyMenu> findValidatedByUserProfileIdBefore(Long userProfileId, LocalDate beforeDate) {
+        String sql = """
+            SELECT id, user_profile_id, menu_date, generated_at, is_validated, validated_at
+            FROM daily_menus
+            WHERE user_profile_id = :userProfileId
+              AND is_validated = TRUE
+              AND menu_date < :beforeDate
+            ORDER BY menu_date DESC, validated_at DESC
+            """;
+
+        List<DailyMenu> menus = jdbcClient.sql(sql)
+                .param("userProfileId", userProfileId)
+                .param("beforeDate", beforeDate)
+                .query((rs, rowNum) -> new DailyMenu(
+                        rs.getLong("id"),
+                        rs.getObject("user_profile_id", Long.class),
+                        rs.getDate("menu_date").toLocalDate(),
+                        rs.getTimestamp("generated_at").toLocalDateTime(),
+                        rs.getBoolean("is_validated"),
+                        rs.getTimestamp("validated_at") != null ? rs.getTimestamp("validated_at").toLocalDateTime() : null,
+                        null
+                ))
+                .list();
+
+        menus.forEach(this::loadMealsForMenu);
+        return menus;
     }
 
     @Override
@@ -211,4 +245,3 @@ public class DailyMenuJdbcRepository implements DailyMenuRepository {
                 .update();
     }
 }
-

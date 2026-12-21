@@ -1,5 +1,16 @@
 package com.app.menu.service;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.Collections;
+import java.util.List;
+import java.util.Optional;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.app.menu.RecipeGateway;
 import com.app.menu.entity.DailyMeal;
 import com.app.menu.entity.DailyMenu;
@@ -8,21 +19,11 @@ import com.app.menu.model.MealDetailDto;
 import com.app.menu.model.MealDto;
 import com.app.menu.model.MealType;
 import com.app.menu.model.MealsResponseDto;
+import com.app.menu.model.MenuHistoryDto;
 import com.app.menu.repository.DailyMenuRepository;
 import com.app.profile.entity.DietaryPreferences;
-import com.app.profile.entity.UserProfile;
 import com.app.profile.service.ProfileService;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Optional;
 
 /**
  * Service métier du composant Menu.
@@ -208,6 +209,27 @@ public class MenuService {
         return new MealsResponseDto(menuToValidate.getMeals().stream()
                 .map(this::toMealDto)
                 .toList(), true, now.toString());
+    }
+
+    /**
+     * Historique des menus validés des jours précédents pour l'utilisateur connecté (US 14 / v1.0).
+     * Les menus sont renvoyés du plus récent au plus ancien.
+     */
+    @Transactional(readOnly = true)
+    public List<MenuHistoryDto> getValidatedMenuHistory(Long userProfileId) {
+        if (userProfileId == null) {
+            throw new IllegalArgumentException("L'utilisateur doit être connecté pour consulter son historique.");
+        }
+
+        log.info("Récupération de l'historique des menus validés pour userId={}", userProfileId);
+        return dailyMenuRepository.findValidatedByUserProfileIdBefore(userProfileId, LocalDate.now())
+                .stream()
+                .map(menu -> new MenuHistoryDto(
+                        menu.getMenuDate(),
+                        menu.getValidatedAt() != null ? menu.getValidatedAt().toString() : null,
+                        menu.getMeals().stream().map(this::toMealDto).toList()
+                ))
+                .toList();
     }
 
     /**
