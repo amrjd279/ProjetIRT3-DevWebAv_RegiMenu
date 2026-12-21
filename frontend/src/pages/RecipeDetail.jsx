@@ -6,7 +6,6 @@ import {
   getRecipeDetails,
   removeFavorite,
 } from '../services/api';
-import { addToHistory } from '../services/storage';
 import './RecipeDetail.css';
 
 function parseInstructions(instructions) {
@@ -57,7 +56,6 @@ export default function RecipeDetail() {
     getRecipeDetails(id)
       .then((data) => {
         setRecipe(data);
-        addToHistory(data);
         setLoading(false);
       })
       .catch(() => setLoading(false));
