@@ -1,4 +1,4 @@
-# RegiMenu
+# Projet Développement Web Avancée - RegiMenu
 
 ## Description
 
@@ -113,5 +113,5 @@ Dans ce mode, l'API reste disponible sur http://localhost:8081/api.
 
 ## Membres du binôme
 
-- Amr Jaddad
-- Bastien Jonniaux
+- Amr Jaddad est le **développeur 2**
+- Bastien Jonniaux est le **développeur 1**
