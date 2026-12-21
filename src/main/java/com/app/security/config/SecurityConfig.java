@@ -1,6 +1,7 @@
 package com.app.security.config;
 
-import com.app.security.filter.JwtAuthFilter;
+import java.util.List;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -25,7 +26,7 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
-import java.util.List;
+import com.app.security.filter.JwtAuthFilter;
 
 /**
  * Configuration centrale de Spring Security :
@@ -96,6 +97,9 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 // Authentification publique
                 .requestMatchers("/api/auth/login", "/api/auth/register").permitAll()
+                // US 14 : historique réservé aux utilisateurs connectés
+                // (DOIT rester avant la règle "/api/meals/*" ci-dessous, sinon il serait public)
+                .requestMatchers(HttpMethod.GET, "/api/meals/history").authenticated()
                 // Catalogue / accueil public
                 .requestMatchers(HttpMethod.GET, "/api/meals/today", "/api/meals/random", "/api/meals/*", "/api/meals/*/information").permitAll()
                 // Documentation Swagger & Console H2 - ouvert à tous (phase de développement faudra peut-être restreindre l'accès en production)
