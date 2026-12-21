@@ -1,5 +1,4 @@
 const FAVORITES_KEY = 'regimenu:favorites';
-const HISTORY_KEY = 'regimenu:history';
 
 const readList = (key) => {
   try {
@@ -37,12 +36,3 @@ export const removeFavorite = (id) => {
     getFavorites().filter((meal) => String(meal.id) !== String(id))
   );
 };
-
-export const getHistory = () => readList(HISTORY_KEY);
-
-export const addToHistory = (meal) => {
-  const history = getHistory().filter((item) => String(item.id) !== String(meal.id));
-  writeList(HISTORY_KEY, [{ ...meal, viewedAt: new Date().toISOString() }, ...history].slice(0, 30));
-};
-
-export const clearHistory = () => writeList(HISTORY_KEY, []);
