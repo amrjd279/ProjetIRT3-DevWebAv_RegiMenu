@@ -64,3 +64,18 @@
   padding: 2rem;
   text-align: center;
 }
+
+/* US 14 : historique des menus groupé par date */
+.history-day {
+  margin-bottom: 2.5rem;
+}
+
+.history-day h2 {
+  font-size: 1.15rem;
+  margin-bottom: 1rem;
+}
+
+/* "dimanche 20 décembre" -> "Dimanche 20 décembre" */
+.history-day h2::first-letter {
+  text-transform: uppercase;
+}
