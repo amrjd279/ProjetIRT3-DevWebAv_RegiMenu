@@ -208,6 +208,18 @@ export const validateTodayMeals = async () => {
 };
 
 /**
+ * Historique des menus validés des jours précédents (US 14 / v1.0).
+ * Renvoie [{ date, validatedAt, meals: [...] }], du plus récent au plus ancien.
+ */
+export const getMealsHistory = async () => {
+  const response = await axios.get(
+    `${API_BASE_URL}/meals/history`,
+  );
+
+  return response.data || [];
+};
+
+/**
  * =========================================================
  * RECETTES
  * =========================================================
