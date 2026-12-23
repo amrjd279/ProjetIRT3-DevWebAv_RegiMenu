@@ -2,6 +2,7 @@ package com.app.security;
 
 import java.util.List;
 
+import static org.hamcrest.Matchers.containsString;
 import org.junit.jupiter.api.Test;
 import static org.mockito.Mockito.when;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,8 +24,6 @@ import com.app.menu.model.MealsResponseDto;
 import com.app.menu.service.MenuService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-
-import static org.hamcrest.Matchers.containsString;
 
 /**
  * Tests d'intégration de la chaîne Spring Security + JWT
@@ -140,6 +139,9 @@ class SecurityIntegrationTest {
         mockMvc.perform(get("/api/admin/users")
                 .header("Authorization", "Bearer " + token))
                 .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/admin/spoonacular-usage")
+                .header("Authorization", "Bearer " + token))
+                .andExpect(status().isForbidden());
     }
 
     @Test
@@ -201,6 +203,14 @@ class SecurityIntegrationTest {
         mockMvc.perform(get("/api/admin/users")
                 .header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isOk());
+
+        // US 17 : consommation Spoonacular globale
+        mockMvc.perform(get("/api/admin/spoonacular-usage")
+                .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.timeZone").value("UTC"))
+                .andExpect(jsonPath("$.requestCountToday").isNumber())
+                .andExpect(jsonPath("$.requestCountTotal").isNumber());
     }
 
     @Test
