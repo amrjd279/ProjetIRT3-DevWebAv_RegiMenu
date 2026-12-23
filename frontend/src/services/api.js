@@ -353,6 +353,17 @@ export const getAdminUsers = async () => {
   return response.data;
 };
 
+/**
+ * Consommation Spoonacular globale : jour en cours (UTC) et cumul (US 17).
+ */
+export const getSpoonacularUsage = async () => {
+  const response = await axios.get(
+    `${API_BASE_URL}/admin/spoonacular-usage`,
+  );
+
+  return response.data;
+};
+
 export const suspendAdminUser = async (
   userId,
 ) => {
