@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { addFavorite, getFavorites, removeFavorite } from '../services/api';
 import './MealCard.css';
 
-export default function MealCard({ meal, onFavoriteChange }) {
-  const navigate = useNavigate();
-  const [favorite, setFavorite] = useState(false);
+export default function MealCard({
+  meal,
+  onFavoriteChange,
+  initialFavorite = false,
+}) {
+  const [favorite, setFavorite] = useState(initialFavorite);
   const [savingFavorite, setSavingFavorite] = useState(false);
 
   useEffect(() => {
@@ -25,8 +28,7 @@ export default function MealCard({ meal, onFavoriteChange }) {
     };
   }, [meal.id]);
 
-  const handleFavorite = async (event) => {
-    event.stopPropagation();
+  const handleFavorite = async () => {
     if (savingFavorite) return;
 
     setSavingFavorite(true);
@@ -46,28 +48,58 @@ export default function MealCard({ meal, onFavoriteChange }) {
     }
   };
 
+  const favoriteLabel = favorite ? 'Retirer des favoris' : 'Ajouter aux favoris';
+
   return (
-    <div className="meal-card" onClick={() => navigate(`/recipe/${meal.id}`)}>
+    <article className="meal-card">
       <div className="image-container">
-        <img src={meal.imageUrl} alt={meal.title} className="meal-image" />
+        {/* Image décorative : le titre de la recette est juste en dessous */}
+        {meal.imageUrl && (
+          <img src={meal.imageUrl} alt="" className="meal-image" />
+        )}
       </div>
       <div className="meal-info">
+        <h3>
+          <Link to={`/recipe/${meal.id}`} className="meal-link">
+            {meal.title}
+          </Link>
+        </h3>
+        {/* L'API des favoris ne renvoie pas la durée */}
+        {meal.readyInMinutes > 0 && (
+          <p className="meal-time">
+            <span aria-hidden="true">⏱️</span> {meal.readyInMinutes} min
+          </p>
+        )}
+        {(meal.isVegetarian || meal.isVegan) && (
+          <div className="badges">
+            {meal.isVegetarian && (
+              <span className="badge veggie">
+                <span aria-hidden="true">🌱</span> Végétarien
+              </span>
+            )}
+            {meal.isVegan && (
+              <span className="badge vegan">
+                <span aria-hidden="true">🌿</span> Végan
+              </span>
+            )}
+          </div>
+        )}
         <button
           type="button"
           className={`favorite-button ${favorite ? 'is-favorite' : ''}`}
           onClick={handleFavorite}
           disabled={savingFavorite}
-          aria-label={favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}
+          aria-busy={savingFavorite}
+          aria-label={`${favoriteLabel} : ${meal.title}`}
         >
-          {favorite ? '♥ Favori' : '♡ Ajouter aux favoris'}
+          {savingFavorite ? (
+            <span className="btn-spinner" aria-hidden="true"></span>
+          ) : (
+            <span aria-hidden="true">{favorite ? '♥' : '♡'}</span>
+          )}
+          {favoriteLabel}
         </button>
-        <h3>{meal.title}</h3>
-        <p className="meal-time">{meal.readyInMinutes} min</p>
-        <div className="badges">
-          {meal.isVegetarian && <span className="badge veggie">🌱 Végétarien</span>}
-          {meal.isVegan && <span className="badge vegan">🌿 Végan</span>}
-        </div>
       </div>
-    </div>
+    </article>
   );
 }
