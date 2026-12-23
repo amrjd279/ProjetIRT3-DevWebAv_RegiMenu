@@ -1,0 +1,146 @@
+/*
+ * US 21 : style commun des boutons de l'accueil, des cartes, des favoris
+ * et de l'historique.
+ *
+ * .btn            base commune (taille, forme, états)
+ * .btn-primary    action principale de la page
+ * .btn-secondary  autres actions
+ * .btn-sm         version compacte, utilisée autour des cartes
+ *
+ * .favorite-button reprend le style secondaire compact : la page de détail
+ * d'une recette utilise cette classe seule.
+ */
+.btn,
+.favorite-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+
+  min-height: 48px;
+  padding: 0.65rem 1.5rem;
+
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
+
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+
+  transition: var(--transition-fast);
+}
+
+.btn-sm,
+.favorite-button {
+  min-height: 44px;
+  padding: 0.5rem 1.1rem;
+
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.favorite-button {
+  align-self: flex-start;
+}
+
+/* Action principale */
+.btn-primary {
+  color: white;
+  background: var(--primary-700);
+  box-shadow: var(--shadow-sm);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--primary-800);
+  box-shadow: var(--shadow-md);
+}
+
+.btn-primary:active:not(:disabled) {
+  background: var(--primary-900);
+  box-shadow: none;
+}
+
+/* Action secondaire */
+.btn-secondary,
+.favorite-button {
+  color: var(--slate-800);
+  background: white;
+  border-color: var(--slate-500);
+}
+
+.btn-secondary:hover:not(:disabled),
+.favorite-button:hover:not(:disabled) {
+  color: var(--primary-800);
+  background: var(--primary-50);
+  border-color: var(--primary-700);
+}
+
+.btn-secondary:active:not(:disabled),
+.favorite-button:active:not(:disabled) {
+  background: var(--primary-100);
+}
+
+/* Recette déjà en favori */
+.favorite-button.is-favorite {
+  color: var(--primary-800);
+  background: var(--primary-50);
+  border-color: var(--primary-700);
+}
+
+.favorite-button.is-favorite:hover:not(:disabled) {
+  background: var(--primary-100);
+}
+
+/* États communs */
+.btn:active:not(:disabled),
+.favorite-button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.btn:focus-visible,
+.favorite-button:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+.btn:disabled,
+.favorite-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* Chargement : le bouton est bloqué mais son texte reste bien lisible */
+.btn[aria-busy='true'],
+.favorite-button[aria-busy='true'] {
+  cursor: progress;
+  opacity: 1;
+}
+
+.btn-spinner {
+  flex-shrink: 0;
+
+  width: 1rem;
+  height: 1rem;
+
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+
+  animation: spin 0.8s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .favorite-button {
+    transition: none;
+  }
+
+  .btn:active:not(:disabled),
+  .favorite-button:active:not(:disabled) {
+    transform: none;
+  }
+}

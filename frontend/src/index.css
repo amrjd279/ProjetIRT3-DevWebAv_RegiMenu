@@ -1,4 +1,5 @@
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+@import './components/Button.css';
 
 :root {
   --primary-50: #f0fdf4;
@@ -6,12 +7,16 @@
   --primary-500: #22c55e;
   --primary-600: #16a34a;
   --primary-700: #15803d;
+  --primary-800: #166534;
+  --primary-900: #14532d;
 
   --slate-50: #f8fafc;
   --slate-100: #f1f5f9;
   --slate-200: #e2e8f0;
   --slate-300: #cbd5e1;
+  --slate-500: #64748b;
   --slate-600: #475569;
+  --slate-700: #334155;
   --slate-800: #1e293b;
   --slate-900: #0f172a;
 
@@ -22,6 +27,8 @@
   --radius-md: 12px;
   --radius-lg: 16px;
   --radius-full: 9999px;
+
+  --focus-ring: var(--primary-700);
 
   --transition-fast: all 0.2s ease;
 }

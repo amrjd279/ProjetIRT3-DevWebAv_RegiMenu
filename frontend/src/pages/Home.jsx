@@ -230,15 +230,17 @@ export default function Home() {
 
         {!isValidated ? (
           <div className="header-actions">
-            <button 
-              className="validate-btn"
+            <button
+              type="button"
+              className="btn btn-primary"
               onClick={handleValidate}
               disabled={validating}
+              aria-busy={validating}
               title="Entériner votre choix du jour"
             >
               {validating ? (
                 <>
-                  <span className="btn-spinner"></span>
+                  <span className="btn-spinner" aria-hidden="true"></span>
                   Validation en cours...
                 </>
               ) : (
@@ -246,15 +248,17 @@ export default function Home() {
               )}
             </button>
 
-            <button 
-              className="regenerate-btn" 
-              onClick={handleRegenerate} 
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={handleRegenerate}
               disabled={refreshing}
+              aria-busy={refreshing}
               title="Générer d'autres suggestions"
             >
               {refreshing ? (
                 <>
-                  <span className="btn-spinner"></span>
+                  <span className="btn-spinner" aria-hidden="true"></span>
                   Génération en cours...
                 </>
               ) : (
@@ -264,7 +268,7 @@ export default function Home() {
           </div>
         ) : (
           <div className="header-actions">
-            <Link to="/historique" className="history-shortcut-btn">
+            <Link to="/historique" className="btn btn-secondary">
               Consulter l'historique des repas
             </Link>
           </div>
@@ -279,11 +283,16 @@ export default function Home() {
             {!isValidated && meal.mealType && (
               <button
                 type="button"
-                className="slot-regenerate-btn"
+                className="btn btn-secondary btn-sm"
                 onClick={() => handleRegenerateSlot(meal.mealType)}
                 disabled={regeneratingSlot === meal.mealType || refreshing}
+                aria-busy={regeneratingSlot === meal.mealType}
+                aria-label={`Changer ce plat : ${getMealSlotLabel(meal.mealType, index)}`}
               >
-                {regeneratingSlot === meal.mealType ? 'Changement...' : 'Changer ce plat'}
+                {regeneratingSlot === meal.mealType && (
+                  <span className="btn-spinner" aria-hidden="true"></span>
+                )}
+                Changer ce plat
               </button>
             )}
           </div>
