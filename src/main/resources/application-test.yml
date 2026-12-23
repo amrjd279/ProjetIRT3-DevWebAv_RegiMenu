@@ -1,0 +1,29 @@
+# Profil de test : base H2 en mémoire (pas de Docker requis)
+server:
+  port: 8081
+
+spring:
+  datasource:
+    url: jdbc:h2:mem:regimenutest;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:schema.sql
+  h2:
+    console:
+      enabled: false
+
+spoonacular:
+  api:
+    base-url: https://api.spoonacular.com
+    key: test-key
+
+jwt:
+  secret: TestSecretKeyForJwtSignatureMustBeAtLeast256BitsLong2026!!TestSecretKeyForJwtSignatureMustBeAtLeast256BitsLong2026!!
+  expiration-ms: 86400000
+
+cors:
+  allowed-origin-patterns: http://localhost:*,https://*.onrender.com

@@ -12,6 +12,11 @@ import com.app.clientapi.usage.SpoonacularUsageInterceptor;
 @Configuration
 public class SpoonacularClientConfig {
 
+    @Bean
+    public RestClient.Builder restClientBuilder() {
+        return RestClient.builder();
+    }
+
     @Value("${spoonacular.api.base-url:https://api.spoonacular.com}")
     private String baseUrl;
 
