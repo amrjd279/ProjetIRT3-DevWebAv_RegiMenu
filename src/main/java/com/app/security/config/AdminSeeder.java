@@ -9,7 +9,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 /**
- * Crée un compte administrateur initial uniquement lorsque des identifiants de bootstrap explicites sont fournis.
+ * Initialise un compte administrateur par défaut au démarrage s'il n'existe pas encore,
+ * afin de faciliter le développement et les tests du module Admin.
  */
 @Component
 public class AdminSeeder implements CommandLineRunner {
