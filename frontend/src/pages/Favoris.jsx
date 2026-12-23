@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import MealCard from '../components/MealCard';
-import { getFavorites, removeFavorite } from '../services/api';
+import { getFavorites } from '../services/api';
 import './SavedMeals.css';
 
 export default function Favoris() {
@@ -31,22 +31,12 @@ export default function Favoris() {
       ) : (
         <div className="saved-meals-grid">
           {favorites.map((meal) => (
-            <div className="saved-meal-item" key={meal.id}>
-              <MealCard meal={meal} onFavoriteChange={handleFavoriteChange} />
-              <button type="button" className="remove-button" onClick={() => {
-                removeFavorite(meal.id)
-                  .then(() => {
-                    setFavorites((current) => current.filter(
-                      (item) => String(item.id) !== String(meal.id)
-                    ));
-                  })
-                  .catch((error) => {
-                    console.error('Impossible de supprimer le favori.', error);
-                  });
-              }}>
-                Retirer des favoris
-              </button>
-            </div>
+            <MealCard
+              key={meal.id}
+              meal={meal}
+              initialFavorite
+              onFavoriteChange={handleFavoriteChange}
+            />
           ))}
         </div>
       )}
