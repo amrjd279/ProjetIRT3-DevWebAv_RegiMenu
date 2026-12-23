@@ -1,6 +1,8 @@
 package com.app.clientapi.mapper;
 
 import com.app.clientapi.dto.SpoonacularRecipeDetailDto;
+import com.app.clientapi.dto.SpoonacularInstructionGroupDto;
+import com.app.clientapi.dto.SpoonacularInstructionStepDto;
 import com.app.clientapi.dto.SpoonacularRecipeDto;
 import com.app.clientapi.dto.SpoonacularResponseDto;
 import com.app.menu.model.MealDetailDto;
@@ -95,10 +97,39 @@ class RecipeMapperTest {
                 true,   
                 false,  
                 true,  
-                true, null, null, null, null, List.of("Laitue", "Poulet", "Parmesan")
+                true, null, null, null, null, List.of("Laitue", "Poulet", "Parmesan"), null
         );
         MealDetailDto result = recipeMapper.toMealDetailDto(detailDto);
         assertThat(result).isNotNull();
         assertThat(result.isLactoseFree()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Devrait privilégier les étapes analysées par Spoonacular")
+    void shouldMapAnalyzedInstructionsAsSeparateSteps() {
+        SpoonacularRecipeDetailDto detailDto = new SpoonacularRecipeDetailDto(
+                42L,
+                "Rice and bean stew",
+                null,
+                90,
+                4,
+                null,
+                null,
+                null,
+                null,
+                null,
+                "Instructions brutes collées",
+                null,
+                null,
+                null,
+                List.of(new SpoonacularInstructionGroupDto("Main", List.of(
+                        new SpoonacularInstructionStepDto("Rinse the beans."),
+                        new SpoonacularInstructionStepDto("Simmer until tender.")
+                )))
+        );
+
+        MealDetailDto result = recipeMapper.toMealDetailDto(detailDto);
+
+        assertThat(result.instructions()).isEqualTo("Rinse the beans.\nSimmer until tender.");
     }
 }

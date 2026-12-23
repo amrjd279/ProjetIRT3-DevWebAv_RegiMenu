@@ -7,43 +7,8 @@ import {
   getToken,
   removeFavorite,
 } from '../services/api';
+import { parseInstructions } from './recipeInstructions';
 import './RecipeDetail.css';
-
-function parseInstructions(instructions) {
-  if (!instructions) {
-    return [];
-  }
-
-  const parsedDocument = new DOMParser().parseFromString(instructions, 'text/html');
-  const cleanStep = (step) => step
-    .replace(/\s+/g, ' ')
-    .trim()
-    .replace(/^[•●▪◦*-]\s*/, '')
-    .replace(/^\d+[.)]\s*/, '');
-
-  const listItems = Array.from(parsedDocument.querySelectorAll('ol, ul'))
-    .flatMap((list) => Array.from(list.children)
-      .filter((item) => item.tagName === 'LI'))
-    .map((item) => cleanStep(item.textContent))
-    .filter(Boolean);
-
-  if (listItems.length > 0) {
-    return listItems;
-  }
-
-  const paragraphs = Array.from(parsedDocument.querySelectorAll('p'))
-    .map((paragraph) => cleanStep(paragraph.textContent))
-    .filter(Boolean);
-
-  if (paragraphs.length > 0) {
-    return paragraphs;
-  }
-
-  return (parsedDocument.body.textContent || instructions)
-    .split(/\r?\n/)
-    .map(cleanStep)
-    .filter(Boolean);
-}
 
 export default function RecipeDetail() {
   const { id } = useParams();

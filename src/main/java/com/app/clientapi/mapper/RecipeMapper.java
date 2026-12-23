@@ -1,6 +1,8 @@
 package com.app.clientapi.mapper;
 
 import com.app.clientapi.dto.SpoonacularIngredientDto;
+import com.app.clientapi.dto.SpoonacularInstructionGroupDto;
+import com.app.clientapi.dto.SpoonacularInstructionStepDto;
 import com.app.clientapi.dto.SpoonacularRecipeDetailDto;
 import com.app.clientapi.dto.SpoonacularRecipeDto;
 import com.app.clientapi.dto.SpoonacularResponseDto;
@@ -62,11 +64,29 @@ public class RecipeMapper {
                 dto.glutenFree() != null ? dto.glutenFree() : false,
                 dto.dairyFree() != null ? dto.dairyFree() : false,
                 dto.summary(),
-                dto.instructions(),
+                toInstructions(dto),
                 dto.sourceUrl(),
                 ingredients,
                 dto.dishTypes() != null ? dto.dishTypes() : Collections.emptyList()
         );
+    }
+
+    private String toInstructions(SpoonacularRecipeDetailDto dto) {
+        if (dto.analyzedInstructions() != null) {
+            List<String> steps = dto.analyzedInstructions().stream()
+                    .filter(group -> group != null && group.steps() != null)
+                    .map(SpoonacularInstructionGroupDto::steps)
+                    .flatMap(List::stream)
+                    .map(SpoonacularInstructionStepDto::step)
+                    .filter(step -> step != null && !step.isBlank())
+                    .map(String::trim)
+                    .toList();
+
+            if (!steps.isEmpty()) {
+                return String.join("\n", steps);
+            }
+        }
+        return dto.instructions();
     }
 
     public IngredientDto toIngredientDto(SpoonacularIngredientDto dto) {

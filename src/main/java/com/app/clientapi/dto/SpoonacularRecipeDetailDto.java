@@ -23,5 +23,6 @@ public record SpoonacularRecipeDetailDto(
         String instructions,
         String sourceUrl,
         List<SpoonacularIngredientDto> extendedIngredients,
-        List<String> dishTypes
+        List<String> dishTypes,
+        List<SpoonacularInstructionGroupDto> analyzedInstructions
 ) {}
