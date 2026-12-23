@@ -2,12 +2,15 @@ import { useEffect, useState } from 'react';
 import {
   deleteAdminUser,
   getAdminUsers,
+  getSpoonacularUsage,
   suspendAdminUser
 } from '../services/api';
+import { summarizeUsage, summarizeUserUsage } from './adminUsage';
 import './Admin.css';
 
 export default function Admin() {
   const [users, setUsers] = useState([]);
+  const [usage, setUsage] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
 
@@ -15,7 +18,12 @@ export default function Admin() {
     setLoading(true);
     setError('');
     try {
-      setUsers(await getAdminUsers());
+      const [loadedUsers, loadedUsage] = await Promise.all([
+        getAdminUsers(),
+        getSpoonacularUsage()
+      ]);
+      setUsers(loadedUsers);
+      setUsage(loadedUsage);
     } catch (requestError) {
       setError(
         requestError.response?.data?.detail ||
@@ -51,6 +59,8 @@ export default function Admin() {
     }
   };
 
+  const globalUsage = summarizeUsage(usage);
+
   return (
     <section className="admin-page">
       <div className="admin-heading">
@@ -59,11 +69,26 @@ export default function Admin() {
           <h1>Supervision des comptes</h1>
           <p>Suivez la consommation Spoonacular et intervenez sur les comptes abusifs.</p>
         </div>
-        <div className="admin-total">
-          <strong>{users.reduce((total, user) => total + user.requestCount, 0)}</strong>
-          <span>requêtes API</span>
-        </div>
+        {usage && (
+          <div className="admin-totals">
+            <div className="admin-total">
+              <strong>{globalUsage.today}</strong>
+              <span>requêtes API aujourd’hui</span>
+            </div>
+            <div className="admin-total">
+              <strong>{globalUsage.total}</strong>
+              <span>requêtes API au total</span>
+            </div>
+          </div>
+        )}
       </div>
+
+      {usage && (
+        <p className="admin-usage-note">
+          Journée du {globalUsage.dayLabel}, remise à zéro à minuit UTC.
+          Dont {globalUsage.withoutAccountToday} sans compte (visiteurs ou comptes supprimés).
+        </p>
+      )}
 
       {error && <p className="admin-error" role="alert">{error}</p>}
       {loading ? (
@@ -78,40 +103,45 @@ export default function Admin() {
                 <th>Utilisateur</th>
                 <th>Rôle</th>
                 <th>État</th>
-                <th>Requêtes API</th>
+                <th>API aujourd’hui</th>
+                <th>API cumul</th>
                 <th>Actions</th>
               </tr>
             </thead>
             <tbody>
-              {users.map((user) => (
-                <tr key={user.id}>
-                  <td>
-                    <strong>{user.username}</strong>
-                    <span>{user.email}</span>
-                  </td>
-                  <td>{user.role.replace('ROLE_', '')}</td>
-                  <td><span className={`status status-${user.status.toLowerCase()}`}>{user.status}</span></td>
-                  <td className="request-count">{user.requestCount}</td>
-                  <td className="admin-actions">
-                    <button
-                      type="button"
-                      className="suspend-button"
-                      disabled={user.status === 'SUSPENDED'}
-                      onClick={() => suspend(user.id)}
-                    >
-                      Suspendre
-                    </button>
-                    <button
-                      type="button"
-                      className="delete-button"
-                      disabled={user.role === 'ROLE_ADMIN'}
-                      onClick={() => remove(user.id)}
-                    >
-                      Supprimer
-                    </button>
-                  </td>
-                </tr>
-              ))}
+              {users.map((user) => {
+                const userUsage = summarizeUserUsage(user);
+                return (
+                  <tr key={user.id}>
+                    <td>
+                      <strong>{user.username}</strong>
+                      <span>{user.email}</span>
+                    </td>
+                    <td>{user.role.replace('ROLE_', '')}</td>
+                    <td><span className={`status status-${user.status.toLowerCase()}`}>{user.status}</span></td>
+                    <td className="request-count">{userUsage.today}</td>
+                    <td className="request-count">{userUsage.total}</td>
+                    <td className="admin-actions">
+                      <button
+                        type="button"
+                        className="suspend-button"
+                        disabled={user.status === 'SUSPENDED'}
+                        onClick={() => suspend(user.id)}
+                      >
+                        Suspendre
+                      </button>
+                      <button
+                        type="button"
+                        className="delete-button"
+                        disabled={user.role === 'ROLE_ADMIN'}
+                        onClick={() => remove(user.id)}
+                      >
+                        Supprimer
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
