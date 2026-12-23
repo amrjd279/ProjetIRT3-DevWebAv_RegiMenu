@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   addFavorite,
   getFavorites,
@@ -13,6 +13,7 @@ import './RecipeDetail.css';
 export default function RecipeDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const [recipe, setRecipe] = useState(null);
   const [loadError, setLoadError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -67,6 +68,17 @@ export default function RecipeDetail() {
     }
   };
 
+  // Retour à la page d'origine (accueil, favoris, historique...).
+  // La clé "default" signifie que la recette a été ouverte directement par son URL :
+  // il n'y a pas de page précédente dans l'application, on va donc à l'accueil.
+  const handleBack = () => {
+    if (location.key === 'default') {
+      navigate('/');
+    } else {
+      navigate(-1);
+    }
+  };
+
   if (loading) {
     return (
       <div className="loader-container">
@@ -81,15 +93,15 @@ export default function RecipeDetail() {
       <div className="loader-container recipe-load-error">
         <h2>Impossible d’afficher cette recette</h2>
         <p role="alert">{loadError || 'Cette recette est introuvable ou temporairement indisponible.'}</p>
-        <button className="back-btn" onClick={() => navigate('/')}>Retour à l'accueil</button>
+        <button className="back-btn" onClick={handleBack}>← Retour</button>
       </div>
     );
   }
 
   return (
     <div className="recipe-detail-container">
-      <button className="back-btn" onClick={() => navigate('/')}>
-        ← Retour aux propositions
+      <button className="back-btn" onClick={handleBack}>
+        ← Retour
       </button>
 
       <div className="recipe-header">
