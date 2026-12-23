@@ -3,7 +3,7 @@ package com.app.menu.repository;
 import com.app.menu.entity.DailyMeal;
 import com.app.menu.entity.DailyMenu;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIf;
+import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -25,7 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Nécessite Docker local. Skippé dans le CI si la propriété système testcontainers.enabled n'est pas "true".
  */
 @SpringBootTest
-@EnabledIf("#{systemProperties['testcontainers.enabled'] == 'true'}")
+@EnabledIfSystemProperty(named = "testcontainers.enabled", matches = "true")
 @Testcontainers
 class DailyMenuRepositoryTestContainersTest {
 
