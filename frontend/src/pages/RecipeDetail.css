@@ -4,6 +4,16 @@
   padding: 3rem 2rem;
 }
 
+.recipe-load-error {
+  color: var(--slate-700);
+  text-align: center;
+}
+
+.recipe-load-error p {
+  max-width: 680px;
+  color: #9f2d2d;
+}
+
 .back-btn {
   background: #ffffff;
   color: var(--slate-800);

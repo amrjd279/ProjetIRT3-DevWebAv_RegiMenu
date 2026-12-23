@@ -14,7 +14,6 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 /**
@@ -55,15 +54,9 @@ public class SpoonacularRestClient implements RecipeGateway {
                     return builder.build();
                 })
                 .retrieve()
-                .onStatus(HttpStatusCode::is4xxClientError, (request, response) -> {
-                    String errorBody = new String(response.getBody().readAllBytes(), StandardCharsets.UTF_8);
-                    log.error("Erreur client Spoonacular [{}]: {}", response.getStatusCode(), errorBody);
-                    throw new RuntimeException("Erreur API Spoonacular (" + response.getStatusCode() + "): " + errorBody);
-                })
-                .onStatus(HttpStatusCode::is5xxServerError, (request, response) -> {
-                    String errorBody = new String(response.getBody().readAllBytes(), StandardCharsets.UTF_8);
-                    log.error("Erreur serveur Spoonacular [{}]: {}", response.getStatusCode(), errorBody);
-                    throw new RuntimeException("API Spoonacular indisponible: " + errorBody);
+                .onStatus(HttpStatusCode::isError, (request, response) -> {
+                    log.warn("Erreur Spoonacular [{}] lors de la récupération des recettes.", response.getStatusCode());
+                    throw SpoonacularApiException.fromUpstreamStatus(response.getStatusCode());
                 })
                 .body(SpoonacularResponseDto.class);
 
@@ -81,15 +74,10 @@ public class SpoonacularRestClient implements RecipeGateway {
                         .queryParam("apiKey", apiKey)
                         .build(id))
                 .retrieve()
-                .onStatus(HttpStatusCode::is4xxClientError, (request, response) -> {
-                    String errorBody = new String(response.getBody().readAllBytes(), StandardCharsets.UTF_8);
-                    log.error("Erreur client Spoonacular [{}]: {}", response.getStatusCode(), errorBody);
-                    throw new RuntimeException("Recette introuvable ou erreur Spoonacular (" + response.getStatusCode() + "): " + errorBody);
-                })
-                .onStatus(HttpStatusCode::is5xxServerError, (request, response) -> {
-                    String errorBody = new String(response.getBody().readAllBytes(), StandardCharsets.UTF_8);
-                    log.error("Erreur serveur Spoonacular [{}]: {}", response.getStatusCode(), errorBody);
-                    throw new RuntimeException("API Spoonacular indisponible: " + errorBody);
+                .onStatus(HttpStatusCode::isError, (request, response) -> {
+                    log.warn("Erreur Spoonacular [{}] lors de la récupération de la recette id={}.",
+                            response.getStatusCode(), id);
+                    throw SpoonacularApiException.fromUpstreamStatus(response.getStatusCode());
                 })
                 .body(SpoonacularRecipeDetailDto.class);
 
