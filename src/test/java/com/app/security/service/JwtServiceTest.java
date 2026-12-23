@@ -51,4 +51,10 @@ class JwtServiceTest {
         assertThrows(io.jsonwebtoken.ExpiredJwtException.class, () -> expiredJwtService.extractUsername(token));
     }
 
+    @Test
+    void shouldRejectMissingOrWeakSigningSecrets() {
+        assertThrows(IllegalStateException.class, () -> new JwtService("", 3_600_000L));
+        assertThrows(IllegalStateException.class, () -> new JwtService("too-short", 3_600_000L));
+    }
+
 }
