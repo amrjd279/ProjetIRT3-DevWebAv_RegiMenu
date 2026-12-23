@@ -136,12 +136,31 @@
 .instructions-text ol {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 1.1rem;
   margin: 0;
-  padding-left: 1.5rem;
+  padding: 0;
+  list-style: none;
+  counter-reset: instruction-step;
 }
 
 .instructions-text li {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  align-items: start;
+  gap: 0.8rem;
   line-height: 1.65;
-  padding-left: 0.35rem;
+}
+
+.instructions-text li::before {
+  counter-increment: instruction-step;
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--slate-100);
+  color: var(--slate-800);
+  content: counter(instruction-step);
+  font-size: 0.9rem;
+  font-weight: 800;
 }
