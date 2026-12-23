@@ -2,6 +2,7 @@ package com.app.menu.service;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
@@ -23,7 +24,6 @@ import com.app.menu.model.MenuHistoryDto;
 import com.app.menu.repository.DailyMenuRepository;
 import com.app.profile.entity.DietaryPreferences;
 import com.app.profile.service.ProfileService;
-import java.util.ArrayList;
 
 /**
  * Service métier du composant Menu.
@@ -104,10 +104,6 @@ public class MenuService {
             }
         }
 
-        if (userProfileId != null && !generatedMeals.isEmpty()) {
-            profileService.incrementRequestCount(userProfileId, generatedMeals.size());
-        }
-
         // Sauvegarde en base de données pour persistance au refresh
         DailyMenu dailyMenu = new DailyMenu(userProfileId, LocalDate.now());
         List<DailyMeal> entityMeals = generatedMeals.stream()
@@ -145,7 +141,6 @@ public class MenuService {
         slotTags.add(mealType.getSpoonacularTag());
 
         List<MealDto> slotResult = recipeGateway.getRandomRecipes(1, slotTags);
-        profileService.incrementRequestCount(userProfileId, 1);
 
         if (!slotResult.isEmpty()) {
             MealDto newMealDto = slotResult.get(0).withMealType(mealType);
@@ -238,11 +233,7 @@ public class MenuService {
     public List<MealDto> getRandomMenuSuggestions(int count, Long userProfileId) {
         int targetCount = Math.max(1, count);
         log.info("Récupération de {} suggestions de repas pour le menu", targetCount);
-        List<MealDto> meals = recipeGateway.getRandomRecipes(targetCount);
-        if (userProfileId != null) {
-            profileService.incrementRequestCount(userProfileId, meals.size());
-        }
-        return meals;
+        return recipeGateway.getRandomRecipes(targetCount);
     }
 
     /**
@@ -250,11 +241,7 @@ public class MenuService {
      */
     public MealDetailDto getMealDetails(Long id, Long userProfileId) {
         log.info("Récupération des détails pour le plat id={}", id);
-        MealDetailDto detail = recipeGateway.getRecipeDetails(id);
-        if (userProfileId != null) {
-            profileService.incrementRequestCount(userProfileId, 1);
-        }
-        return detail;
+        return recipeGateway.getRecipeDetails(id);
     }
 
     private MealDto toMealDto(DailyMeal entity) {

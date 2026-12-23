@@ -1,8 +1,5 @@
 package com.app.menu.service;
 
-import com.app.menu.model.MealDto;
-import com.app.menu.model.MealType;
-import com.app.profile.entity.DietaryPreferences;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -13,10 +10,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -26,9 +26,12 @@ import com.app.menu.RecipeGateway;
 import com.app.menu.entity.DailyMeal;
 import com.app.menu.entity.DailyMenu;
 import com.app.menu.exception.MenuAlreadyValidatedException;
+import com.app.menu.model.MealDto;
+import com.app.menu.model.MealType;
 import com.app.menu.model.MealsResponseDto;
 import com.app.menu.model.MenuHistoryDto;
 import com.app.menu.repository.DailyMenuRepository;
+import com.app.profile.entity.DietaryPreferences;
 import com.app.profile.service.ProfileService;
 
 @ExtendWith(MockitoExtension.class)
@@ -112,7 +115,9 @@ class MenuServiceTest {
         assertThat(response.meals().get(0).mealType()).isEqualTo(MealType.BREAKFAST);
         assertThat(response.meals().get(1).mealType()).isEqualTo(MealType.LUNCH);
         assertThat(response.meals().get(2).mealType()).isEqualTo(MealType.DINNER);
-        verify(profileService).incrementRequestCount(userId, 3);
+        // Un appel par créneau ; le comptage est fait par SpoonacularUsageInterceptor, pas ici
+        verify(recipeGateway, times(3)).getRandomRecipes(eq(1), anyList());
+        verify(profileService, never()).incrementRequestCount(any(), anyInt());
     }
 
     @Test
@@ -138,7 +143,8 @@ class MenuServiceTest {
         assertThat(response.meals().get(1).mealType()).isEqualTo(MealType.LUNCH);
         assertThat(response.meals().get(2).title()).isEqualTo("Saumon");
         verify(dailyMenuRepository).replaceMealByType(eq(10L), eq(MealType.LUNCH), any(DailyMeal.class));
-        verify(profileService).incrementRequestCount(userId, 1);
+        verify(recipeGateway, times(1)).getRandomRecipes(eq(1), anyList());
+        verify(profileService, never()).incrementRequestCount(any(), anyInt());
     }
 
     @Test

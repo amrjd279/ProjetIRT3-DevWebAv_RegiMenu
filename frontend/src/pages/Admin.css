@@ -29,6 +29,17 @@
   color: var(--slate-600);
 }
 
+.admin-totals {
+  display: flex;
+  gap: 16px;
+}
+
+.admin-usage-note {
+  margin-bottom: 16px;
+  color: var(--slate-600);
+  font-size: 0.9rem;
+}
+
 .admin-total {
   min-width: 160px;
   padding: 20px;

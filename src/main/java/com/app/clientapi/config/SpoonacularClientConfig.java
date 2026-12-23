@@ -7,6 +7,8 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.web.client.RestClient;
 
+import com.app.clientapi.usage.SpoonacularUsageInterceptor;
+
 @Configuration
 public class SpoonacularClientConfig {
 
@@ -14,11 +16,13 @@ public class SpoonacularClientConfig {
     private String baseUrl;
 
     @Bean
-    public RestClient spoonacularRestClientInstance(RestClient.Builder builder) {
+    public RestClient spoonacularRestClientInstance(
+            RestClient.Builder builder,
+            SpoonacularUsageInterceptor usageInterceptor) {
         return builder
                 .baseUrl(baseUrl)
                 .defaultHeader(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE)
+                .requestInterceptor(usageInterceptor)
                 .build();
     }
 }
-

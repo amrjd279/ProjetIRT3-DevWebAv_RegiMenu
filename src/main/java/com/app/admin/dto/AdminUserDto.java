@@ -12,6 +12,7 @@ public record AdminUserDto(
         String role,
         String status,
         int requestCount,
+        int requestCountToday,
         LocalDateTime createdAt
 ) {
 }

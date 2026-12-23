@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 
 import com.app.admin.dto.AdminUserDto;
+import com.app.admin.dto.SpoonacularUsageDto;
 import com.app.admin.service.AdminService;
 import com.app.security.SecurityUser;
 
@@ -34,6 +35,11 @@ public class AdminController {
     public List<AdminUserDto> listUsers(
             @AuthenticationPrincipal SecurityUser currentUser) {
         return adminService.listUsers();
+    }
+
+    @GetMapping("/spoonacular-usage")
+    public SpoonacularUsageDto getSpoonacularUsage() {
+        return adminService.getSpoonacularUsage();
     }
 
     @PutMapping("/users/{id}/suspend")
