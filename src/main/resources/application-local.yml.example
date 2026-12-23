@@ -1,7 +1,20 @@
-# Exemple de profil local
-# Copiez ce fichier sous le nom 'application-local.yml' et ajoutez votre clé API.
+# Profil réservé au développement local.
+# Copiez ce fichier sous le nom 'application-local.yml' et renseignez vos clés.
 # 'application-local.yml' est ignoré par Git.
+spring:
+  h2:
+    console:
+      enabled: true
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+
 spoonacular:
   api:
     key: votre_cle_api_ici
+
+jwt:
+  secret: ${JWT_SECRET:RegiMenuLocalOnlyJwtSecretDoNotUseOutsideLocalDevelopment}
 

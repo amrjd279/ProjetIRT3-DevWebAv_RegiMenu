@@ -10,6 +10,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -32,6 +33,7 @@ import static org.hamcrest.Matchers.containsString;
  */
 @SpringBootTest
 @AutoConfigureMockMvc
+@ActiveProfiles("test")
 @Transactional
 class SecurityIntegrationTest {
 
@@ -178,11 +180,26 @@ class SecurityIntegrationTest {
 
     @Test
     void shouldAllowAdminAccessForAdminRole() throws Exception {
-        // Le compte 'admin' est seedé automatiquement au démarrage avec le mot de passe 'admin123'
+        String registerJson = """
+                {
+                    "username": "adminuser",
+                    "email": "adminuser@regimenu.com",
+                    "password": "password123"
+                }
+                """;
+
+        mockMvc.perform(post("/api/auth/register")
+                .contentType("application/json")
+                .content(registerJson))
+                .andExpect(status().isCreated());
+
+        jdbcClient.sql("UPDATE user_profiles SET role = 'ROLE_ADMIN' WHERE username = 'adminuser'")
+                .update();
+
         String loginJson = """
                 {
-                    "identifier": "admin",
-                    "password": "admin123"
+                    "identifier": "adminuser",
+                    "password": "password123"
                 }
                 """;
 
@@ -262,5 +279,17 @@ class SecurityIntegrationTest {
         mockMvc.perform(get("/api/meals/42"))
                 .andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.message").value(containsString("SPOONACULAR_API_KEY")));
+    }
+
+    @Test
+    void shouldRequireAuthenticationForDevelopmentToolsWhenDisabled() throws Exception {
+        mockMvc.perform(get("/h2-console"))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(get("/swagger-ui/index.html"))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isUnauthorized());
     }
 }

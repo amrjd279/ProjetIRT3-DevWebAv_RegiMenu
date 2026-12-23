@@ -1,0 +1,11 @@
+spring:
+  h2:
+    console:
+      enabled: false
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+jwt:
+  secret: RegiMenuTestOnlySigningKeyAtLeast256BitsLong0123456789

@@ -38,8 +38,24 @@ Pour utiliser l'API Spoonacular, renseignez votre clé dans une variable d'envir
 ```bash
 # Windows PowerShell
 $env:SPOONACULAR_API_KEY="votre_cle_api"
-$env:JWT_SECRET="une_cle_secrete_d'au_moins_32_caracteres"
+$env:JWT_SECRET = node -p "require('crypto').randomBytes(48).toString('base64')"
 ```
+
+Le secret JWT est obligatoire et ne possède plus de valeur de repli dans la configuration générale. Génère une valeur aléatoire forte, garde-la dans ton environnement local et ne la committe jamais. Pour le lancement local, copie `src/main/resources/application-local.yml.example` vers `application-local.yml` ; ce dernier est ignoré par Git. Ce profil local active explicitement Swagger et H2, désactivés par défaut.
+
+Le compte administrateur initial est facultatif. Pour le créer au premier démarrage, configure `ADMIN_BOOTSTRAP_USERNAME`, `ADMIN_BOOTSTRAP_EMAIL` et `ADMIN_BOOTSTRAP_PASSWORD` dans l'environnement ; le mot de passe doit contenir au moins 12 caractères. Le compte n'est créé que s'il n'existe pas déjà. Après le premier démarrage, retire ces variables de bootstrap de l'environnement. Aucun identifiant administrateur par défaut n'est créé.
+
+Si la base a déjà été utilisée avec l'ancienne version, l'utilisateur administrateur créé auparavant reste présent : ce changement ne supprime pas les comptes existants. Après avoir provisionné et vérifié un nouvel administrateur, sauvegarde la base puis vérifie/supprime uniquement l'ancien compte par défaut avec un accès SQL contrôlé :
+
+```sql
+SELECT id FROM user_profiles
+WHERE username = 'admin' AND email = 'admin@regimenu.com' AND role = 'ROLE_ADMIN';
+
+DELETE FROM user_profiles
+WHERE username = 'admin' AND email = 'admin@regimenu.com' AND role = 'ROLE_ADMIN';
+```
+
+Ne supprime pas ce compte si ses identifiants ont été repris pour un compte légitime ; dans ce cas, réinitialise son mot de passe avec une valeur unique et forte.
 
 ### Frontend
 
@@ -82,7 +98,7 @@ Copiez le modèle des variables d'environnement :
 copy .env.example .env
 ```
 
-Puis remplissez les valeurs nécessaires dans `.env`, notamment `SPOONACULAR_API_KEY`.
+Puis remplissez les valeurs nécessaires dans `.env`, notamment `SPOONACULAR_API_KEY` et `JWT_SECRET`. Le secret JWT doit être une valeur aléatoire d'au moins 32 octets ; `docker compose --profile app up` refuse de démarrer le backend si elle manque. Ne réutilise pas une clé de développement en production. Configure le profil `postgres` en production et n'y active pas le profil `local`.
 
 Lancez PostgreSQL :
 

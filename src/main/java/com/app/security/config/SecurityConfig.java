@@ -40,14 +40,23 @@ public class SecurityConfig {
     private final JwtAuthFilter jwtAuthFilter;
     private final UserDetailsService userDetailsService;
     private final List<String> allowedOriginPatterns;
+    private final boolean h2ConsoleEnabled;
+    private final boolean swaggerUiEnabled;
+    private final boolean apiDocsEnabled;
 
     public SecurityConfig(
             JwtAuthFilter jwtAuthFilter,
             UserDetailsService userDetailsService,
-            @Value("${cors.allowed-origin-patterns:http://localhost:*,https://*.onrender.com}") List<String> allowedOriginPatterns) {
+            @Value("${cors.allowed-origin-patterns:http://localhost:*,https://*.onrender.com}") List<String> allowedOriginPatterns,
+            @Value("${spring.h2.console.enabled:false}") boolean h2ConsoleEnabled,
+            @Value("${springdoc.swagger-ui.enabled:false}") boolean swaggerUiEnabled,
+            @Value("${springdoc.api-docs.enabled:false}") boolean apiDocsEnabled) {
         this.jwtAuthFilter = jwtAuthFilter;
         this.userDetailsService = userDetailsService;
         this.allowedOriginPatterns = allowedOriginPatterns;
+        this.h2ConsoleEnabled = h2ConsoleEnabled;
+        this.swaggerUiEnabled = swaggerUiEnabled;
+        this.apiDocsEnabled = apiDocsEnabled;
     }
 
     @Bean
@@ -94,24 +103,32 @@ public class SecurityConfig {
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .exceptionHandling(ex -> ex.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
             .headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()))
-            .authorizeHttpRequests(auth -> auth
+            .authorizeHttpRequests(auth -> {
+                auth
                 // Authentification publique
                 .requestMatchers("/api/auth/login", "/api/auth/register").permitAll()
                 // US 14 : historique réservé aux utilisateurs connectés
                 // (DOIT rester avant la règle "/api/meals/*" ci-dessous, sinon il serait public)
                 .requestMatchers(HttpMethod.GET, "/api/meals/history").authenticated()
                 // Catalogue / accueil public
-                .requestMatchers(HttpMethod.GET, "/api/meals/today", "/api/meals/random", "/api/meals/*", "/api/meals/*/information").permitAll()
-                // Documentation Swagger & Console H2 - ouvert à tous (phase de développement faudra peut-être restreindre l'accès en production)
-                .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
-                .requestMatchers("/h2-console/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/meals/today", "/api/meals/random", "/api/meals/*", "/api/meals/*/information").permitAll();
+                if (swaggerUiEnabled) {
+                    auth.requestMatchers("/swagger-ui/**", "/swagger-ui.html").permitAll();
+                }
+                if (apiDocsEnabled) {
+                    auth.requestMatchers("/v3/api-docs/**").permitAll();
+                }
+                if (h2ConsoleEnabled) {
+                    auth.requestMatchers("/h2-console/**").permitAll();
+                }
+                auth
                 // Administration (ROLE_ADMIN requis)
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 // Endpoints authentifiés
                 .requestMatchers(HttpMethod.POST, "/api/meals/regenerate", "/api/meals/regenerate/**", "/api/meals/today/validate").authenticated()
                 .requestMatchers("/api/profile/**", "/api/favorites/**", "/api/auth/me").authenticated()
-                .anyRequest().authenticated()
-            )
+                .anyRequest().authenticated();
+            })
             .authenticationProvider(authenticationProvider)
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
 
