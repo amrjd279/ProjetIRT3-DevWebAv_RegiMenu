@@ -3,6 +3,7 @@ package com.app.menu.repository;
 import com.app.menu.entity.DailyMeal;
 import com.app.menu.entity.DailyMenu;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIf;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -20,8 +21,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * Test d'intégration avec TestContainers : démarre un conteneur PostgreSQL réel
  * et vérifie que DailyMenuRepository fonctionne contre une base PostgreSQL (CDC 4.1 - TestContainers obligatoire).
+ *
+ * Nécessite Docker local. Skippé dans le CI si la propriété système testcontainers.enabled n'est pas "true".
  */
 @SpringBootTest
+@EnabledIf("#{systemProperties['testcontainers.enabled'] == 'true'}")
 @Testcontainers
 class DailyMenuRepositoryTestContainersTest {
 
