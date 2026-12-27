@@ -1,19 +1,24 @@
 package com.app.clientapi;
 
+import com.app.clientapi.config.SpoonacularClientConfig;
 import com.app.clientapi.dto.SpoonacularRecipeDetailDto;
 import com.app.clientapi.dto.SpoonacularResponseDto;
 import com.app.clientapi.mapper.RecipeMapper;
 import com.app.menu.RecipeGateway;
 import com.app.menu.model.MealDetailDto;
 import com.app.menu.model.MealDto;
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Ticker;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
+import java.time.Duration;
 import java.util.List;
 
 /**
@@ -27,14 +32,30 @@ public class SpoonacularRestClient implements RecipeGateway {
     private final RestClient restClient;
     private final RecipeMapper recipeMapper;
     private final String apiKey;
+    private final Cache<Long, MealDetailDto> recipeDetailCache;
 
+    public SpoonacularRestClient(
+            RestClient restClient,
+            RecipeMapper recipeMapper,
+            String apiKey) {
+        this(
+                restClient,
+                recipeMapper,
+                apiKey,
+                SpoonacularClientConfig.buildRecipeDetailCache(Duration.ofHours(24), 200, Ticker.systemTicker())
+        );
+    }
+
+    @Autowired
     public SpoonacularRestClient(
             @Qualifier("spoonacularRestClientInstance") RestClient restClient,
             RecipeMapper recipeMapper,
-            @Value("${spoonacular.api.key}") String apiKey) {
+            @Value("${spoonacular.api.key}") String apiKey,
+            @Qualifier("recipeDetailCache") Cache<Long, MealDetailDto> recipeDetailCache) {
         this.restClient = restClient;
         this.recipeMapper = recipeMapper;
         this.apiKey = apiKey;
+        this.recipeDetailCache = recipeDetailCache;
     }
 
     @Override
@@ -66,6 +87,14 @@ public class SpoonacularRestClient implements RecipeGateway {
 
     @Override
     public MealDetailDto getRecipeDetails(Long id) {
+        if (id != null) {
+            MealDetailDto cached = recipeDetailCache.getIfPresent(id);
+            if (cached != null) {
+                log.debug("Détails de la recette id={} servis depuis le cache.", id);
+                return cached;
+            }
+        }
+
         log.info("Appel externe Spoonacular pour récupérer les détails de la recette id={}...", id);
 
         SpoonacularRecipeDetailDto rawResponse = restClient.get()
@@ -82,6 +111,20 @@ public class SpoonacularRestClient implements RecipeGateway {
                 .body(SpoonacularRecipeDetailDto.class);
 
         log.info("Détails reçus pour la recette id={}. Conversion via RecipeMapper...", id);
-        return recipeMapper.toMealDetailDto(rawResponse);
+        MealDetailDto detail = recipeMapper.toMealDetailDto(rawResponse);
+        if (isCacheable(id, detail)) {
+            recipeDetailCache.put(id, detail);
+        }
+        return detail;
+    }
+
+    private boolean isCacheable(Long requestedId, MealDetailDto detail) {
+        return requestedId != null
+                && detail != null
+                && detail.id() != null
+                && detail.title() != null
+                && !detail.title().isBlank()
+                && detail.extendedIngredients() != null
+                && !detail.extendedIngredients().isEmpty();
     }
 }
