@@ -8,7 +8,7 @@ L'application comprend également un espace d'administration pour gérer les com
 
 ## Technologies
 
-- **Backend** : Java 17, Spring Boot 3, Spring Security, JWT, Spring Modulith, Spring JDBC
+- **Backend** : Java 17, Spring Boot 4, Spring Security, JWT, Spring Modulith, Spring JDBC, Spring Cache, Caffeine
 - **Base de données** : H2 pour le développement local et PostgreSQL avec Docker
 - **API externe** : Spoonacular
 - **Frontend** : React 19, React Router, Axios, Vite
