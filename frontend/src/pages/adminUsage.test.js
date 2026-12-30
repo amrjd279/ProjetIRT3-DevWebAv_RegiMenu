@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { formatUsageDate, summarizeUsage, summarizeUserUsage } from './adminUsage.js';
+import { countTotalWithoutAccount, formatUsageDate, summarizeUsage, summarizeUserUsage } from './adminUsage.js';
 
 test('keeps the daily count, the visitors share and the running total separate', () => {
   assert.deepEqual(
@@ -33,4 +33,11 @@ test('keeps the running total of a user who made no call today', () => {
 test('formats the UTC day without shifting it to the local time zone', () => {
   assert.equal(formatUsageDate('2026-01-01'), '01/01/2026');
   assert.equal(formatUsageDate(undefined), '');
+});
+
+test('counts the calls without account so that the table adds up to the global total', () => {
+  const users = [{ requestCount: 62 }, { requestCount: 52 }];
+
+  assert.equal(countTotalWithoutAccount({ requestCountTotal: 125 }, users), 11);
+  assert.equal(countTotalWithoutAccount({ requestCountTotal: 100 }, users), 0);
 });
