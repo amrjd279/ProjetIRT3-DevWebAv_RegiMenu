@@ -48,8 +48,11 @@ export default function Login() {
       navigate('/');
     } catch (requestError) {
       const message =
-        requestError.response?.data?.message ||
-        'Identifiants invalides. Vérifiez vos informations.';
+        requestError.response?.status === 429
+          ? requestError.response?.data?.message ||
+            'Trop de tentatives de connexion. Veuillez patienter quelques minutes avant de réessayer.'
+          : requestError.response?.data?.message ||
+            'Identifiants invalides. Vérifiez vos informations.';
 
       setError(message);
     } finally {
