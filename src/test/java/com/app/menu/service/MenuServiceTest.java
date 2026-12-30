@@ -26,6 +26,7 @@ import com.app.menu.RecipeGateway;
 import com.app.menu.entity.DailyMeal;
 import com.app.menu.entity.DailyMenu;
 import com.app.menu.exception.MenuAlreadyValidatedException;
+import com.app.menu.exception.NoRecipesFoundException;
 import com.app.menu.model.MealDto;
 import com.app.menu.model.MealType;
 import com.app.menu.model.MealsResponseDto;
@@ -189,5 +190,40 @@ class MenuServiceTest {
         assertThatThrownBy(() -> menuService.getValidatedMenuHistory(null))
                 .isInstanceOf(IllegalArgumentException.class);
         verifyNoInteractions(dailyMenuRepository);
+    }
+
+    @Test
+    void shouldThrowNoRecipesFoundAndNotSaveEmptyMenuWhenAllSlotsReturnEmpty() {
+        Long userId = 42L;
+        when(dailyMenuRepository.findTopByMenuDateAndUserProfileIdOrderByGeneratedAtDesc(LocalDate.now(), userId))
+                .thenReturn(Optional.empty());
+        when(profileService.getPreferences(userId)).thenReturn(new DietaryPreferences());
+        when(recipeGateway.getRandomRecipes(eq(1), anyList())).thenReturn(List.of());
+
+        assertThatThrownBy(() -> menuService.regenerateTodayMenu(userId))
+                .isInstanceOf(NoRecipesFoundException.class)
+                .hasMessageContaining("Aucune recette compatible");
+
+        verify(recipeGateway, times(3)).getRandomRecipes(eq(1), anyList());
+        verify(dailyMenuRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldThrowNoRecipesFoundWhenSlotRegenerationReturnsEmpty() {
+        Long userId = 42L;
+        LocalDate today = LocalDate.now();
+        DailyMeal lunch = new DailyMeal(2L, 10L, 102L, "Salade", "img2", 20, true, false, MealType.LUNCH);
+        DailyMenu existingMenu = new DailyMenu(10L, userId, today, LocalDateTime.now(), false, null, List.of(lunch));
+
+        when(dailyMenuRepository.findTopByMenuDateAndUserProfileIdOrderByGeneratedAtDesc(today, userId))
+                .thenReturn(Optional.of(existingMenu));
+        when(profileService.getPreferences(userId)).thenReturn(new DietaryPreferences());
+        when(recipeGateway.getRandomRecipes(eq(1), anyList())).thenReturn(List.of());
+
+        assertThatThrownBy(() -> menuService.regenerateMealSlot(userId, MealType.LUNCH))
+                .isInstanceOf(NoRecipesFoundException.class)
+                .hasMessageContaining("Aucune recette compatible");
+
+        verify(dailyMenuRepository, never()).replaceMealByType(any(), any(), any());
     }
 }

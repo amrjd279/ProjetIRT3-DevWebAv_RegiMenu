@@ -21,6 +21,7 @@ export default function Home() {
   const [refreshing, setRefreshing] = useState(false);
   const [regeneratingSlot, setRegeneratingSlot] = useState(null);
   const [validating, setValidating] = useState(false);
+  const [feedbackError, setFeedbackError] = useState(null);
 
   useEffect(() => {
     async function loadData() {
@@ -37,8 +38,22 @@ export default function Home() {
         setMeals(menuData.meals || []);
         setIsValidated(Boolean(menuData.validated));
         setValidatedAt(menuData.validatedAt || null);
+        if (!menuData.meals || menuData.meals.length === 0) {
+          setFeedbackError(
+            "Aucune recette compatible n'a été trouvée avec vos préférences et allergies actuelles."
+          );
+        }
       } catch (err) {
-        console.error("Erreur chargement menu du jour", err);
+        if (err.response?.status === 404) {
+          setMeals([]);
+          setFeedbackError(
+            err.response?.data?.message ||
+              "Aucune recette compatible n'a été trouvée avec vos préférences et allergies actuelles."
+          );
+        } else {
+          console.error("Erreur chargement menu du jour", err);
+          setFeedbackError("Impossible de charger le menu du jour pour le moment.");
+        }
       } finally {
         setLoading(false);
       }
@@ -54,12 +69,27 @@ export default function Home() {
     }
 
     setRefreshing(true);
+    setFeedbackError(null);
     try {
       const result = await regenerateMeals();
-      setMeals(result.meals || []);
+      const nextMeals = result.meals || [];
+      setMeals(nextMeals);
       setIsValidated(Boolean(result.validated));
       setValidatedAt(result.validatedAt || null);
+      if (nextMeals.length === 0) {
+        setFeedbackError(
+          "Aucune recette compatible n'a été trouvée avec vos préférences et allergies actuelles."
+        );
+      }
     } catch (error) {
+      if (error.response?.status === 404) {
+        setFeedbackError(
+          error.response?.data?.message ||
+            "Aucune recette compatible n'a été trouvée avec vos préférences et allergies actuelles. Essayez d'assouplir certains critères dans votre profil."
+        );
+        return;
+      }
+
       if (error.response?.status === 409) {
         window.alert("Le menu du jour a déjà été validé et ne peut plus être régénéré.");
         setIsValidated(true);
@@ -75,6 +105,7 @@ export default function Home() {
       }
 
       console.error("Erreur lors de la régénération du menu", error);
+      setFeedbackError("Impossible de régénérer le menu pour le moment.");
     } finally {
       setRefreshing(false);
     }
@@ -87,12 +118,21 @@ export default function Home() {
     }
 
     setRegeneratingSlot(mealType);
+    setFeedbackError(null);
     try {
       const result = await regenerateMealSlot(mealType);
       setMeals(result.meals || []);
       setIsValidated(Boolean(result.validated));
       setValidatedAt(result.validatedAt || null);
     } catch (error) {
+      if (error.response?.status === 404) {
+        setFeedbackError(
+          error.response?.data?.message ||
+            "Aucune autre recette compatible n'a été trouvée pour ce créneau avec vos préférences actuelles."
+        );
+        return;
+      }
+
       if (error.response?.status === 409) {
         window.alert("Le menu du jour a déjà été validé et ne peut plus être modifié.");
         setIsValidated(true);
@@ -106,6 +146,7 @@ export default function Home() {
       }
 
       console.error(`Erreur lors de la régénération du créneau ${mealType}`, error);
+      setFeedbackError("Impossible de remplacer ce plat pour le moment.");
     } finally {
       setRegeneratingSlot(null);
     }
@@ -234,7 +275,7 @@ export default function Home() {
               type="button"
               className="btn btn-primary"
               onClick={handleValidate}
-              disabled={validating}
+              disabled={validating || meals.length === 0}
               aria-busy={validating}
               title="Entériner votre choix du jour"
             >
@@ -275,29 +316,65 @@ export default function Home() {
         )}
       </div>
 
-      <div className="meals-grid">
-        {meals.map((meal, index) => (
-          <div key={meal.id || index} className="proposition-card-wrapper">
-            <div className="proposition-tag">{getMealSlotLabel(meal.mealType, index)}</div>
-            <MealCard meal={meal} />
-            {!isValidated && meal.mealType && (
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                onClick={() => handleRegenerateSlot(meal.mealType)}
-                disabled={regeneratingSlot === meal.mealType || refreshing}
-                aria-busy={regeneratingSlot === meal.mealType}
-                aria-label={`Changer ce plat : ${getMealSlotLabel(meal.mealType, index)}`}
-              >
-                {regeneratingSlot === meal.mealType && (
-                  <span className="btn-spinner" aria-hidden="true"></span>
-                )}
-                Changer ce plat
-              </button>
+      {feedbackError && (
+        <div className="menu-feedback-banner" role="alert">
+          <p>{feedbackError}</p>
+          {profile && (
+            <Link to="/profil" className="btn btn-secondary btn-sm">
+              Ajuster mes préférences
+            </Link>
+          )}
+        </div>
+      )}
+
+      {meals.length === 0 ? (
+        <div className="empty-meals-state">
+          <h2>Aucun repas disponible</h2>
+          <p>
+            Aucune recette ne correspond à l'ensemble de vos préférences et allergies sélectionnées.
+            Essayez d'en désactiver quelques-unes dans votre profil puis relancez la génération.
+          </p>
+          <div className="empty-meals-actions">
+            {profile && (
+              <Link to="/profil" className="btn btn-primary">
+                Modifier mes préférences
+              </Link>
             )}
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={handleRegenerate}
+              disabled={refreshing}
+            >
+              {refreshing ? 'Génération en cours...' : 'Réessayer'}
+            </button>
           </div>
-        ))}
-      </div>
+        </div>
+      ) : (
+        <div className="meals-grid">
+          {meals.map((meal, index) => (
+            <div key={meal.id || index} className="proposition-card-wrapper">
+              <div className="proposition-tag">{getMealSlotLabel(meal.mealType, index)}</div>
+              <MealCard meal={meal} />
+              {!isValidated && meal.mealType && (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => handleRegenerateSlot(meal.mealType)}
+                  disabled={regeneratingSlot === meal.mealType || refreshing}
+                  aria-busy={regeneratingSlot === meal.mealType}
+                  aria-label={`Changer ce plat : ${getMealSlotLabel(meal.mealType, index)}`}
+                >
+                  {regeneratingSlot === meal.mealType && (
+                    <span className="btn-spinner" aria-hidden="true"></span>
+                  )}
+                  Changer ce plat
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
