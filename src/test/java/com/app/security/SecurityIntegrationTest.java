@@ -301,4 +301,56 @@ class SecurityIntegrationTest {
         mockMvc.perform(get("/v3/api-docs"))
                 .andExpect(status().isUnauthorized());
     }
+
+    @Test
+    void shouldRateLimitRepeatedFailedLoginsWithoutLockingAccountForOtherIps() throws Exception {
+        String registerJson = """
+                {
+                    "username": "ratelimituser",
+                    "email": "ratelimit@regimenu.com",
+                    "password": "StrongPassword123!"
+                }
+                """;
+        mockMvc.perform(post("/api/auth/register")
+                .contentType("application/json")
+                .content(registerJson))
+                .andExpect(status().isCreated());
+
+        String badLoginJson = """
+                {
+                    "identifier": "ratelimituser",
+                    "password": "WrongPassword"
+                }
+                """;
+        String goodLoginJson = """
+                {
+                    "identifier": "ratelimituser",
+                    "password": "StrongPassword123!"
+                }
+                """;
+
+        for (int i = 0; i < 5; i++) {
+            mockMvc.perform(post("/api/auth/login")
+                    .header("X-Forwarded-For", "198.51.100.50")
+                    .contentType("application/json")
+                    .content(badLoginJson))
+                    .andExpect(status().isUnauthorized());
+        }
+
+        mockMvc.perform(post("/api/auth/login")
+                .header("X-Forwarded-For", "198.51.100.50")
+                .contentType("application/json")
+                .content(goodLoginJson))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().exists("Retry-After"))
+                .andExpect(jsonPath("$.message").value(containsString("Trop de tentatives")));
+
+        // L'utilisateur légitime depuis une autre IP n'est pas verrouillé
+        mockMvc.perform(post("/api/auth/login")
+                .header("X-Forwarded-For", "203.0.113.77")
+                .contentType("application/json")
+                .content(goodLoginJson))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").isNotEmpty());
+    }
 }

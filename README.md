@@ -43,6 +43,8 @@ $env:JWT_SECRET = node -p "require('crypto').randomBytes(48).toString('base64')"
 
 Le secret JWT est obligatoire et ne possède plus de valeur de repli dans la configuration générale. Génère une valeur aléatoire forte, garde-la dans ton environnement local et ne la committe jamais. Pour le lancement local, copie `src/main/resources/application-local.yml.example` vers `application-local.yml` ; ce dernier est ignoré par Git. Ce profil local active explicitement Swagger et H2, désactivés par défaut.
 
+La route `/api/auth/login` applique une limitation temporaire des tentatives en mémoire (5 échecs par couple IP/identifiant et 20 par IP sur 15 minutes par défaut, configurables via `LOGIN_RATE_LIMIT_MAX_ATTEMPTS_PER_KEY`, `LOGIN_RATE_LIMIT_MAX_ATTEMPTS_PER_IP` et `LOGIN_RATE_LIMIT_WINDOW`) afin de prévenir le brute-force sans verrouiller les comptes utilisateurs.
+
 Le compte administrateur initial est facultatif. Pour le créer au premier démarrage, configure `ADMIN_BOOTSTRAP_USERNAME`, `ADMIN_BOOTSTRAP_EMAIL` et `ADMIN_BOOTSTRAP_PASSWORD` dans l'environnement ; le mot de passe doit contenir au moins 12 caractères. Le compte n'est créé que s'il n'existe pas déjà. Après le premier démarrage, retire ces variables de bootstrap de l'environnement. Aucun identifiant administrateur par défaut n'est créé.
 
 Si la base a déjà été utilisée avec l'ancienne version, l'utilisateur administrateur créé auparavant reste présent : ce changement ne supprime pas les comptes existants. Après avoir provisionné et vérifié un nouvel administrateur, sauvegarde la base puis vérifie/supprime uniquement l'ancien compte par défaut avec un accès SQL contrôlé :

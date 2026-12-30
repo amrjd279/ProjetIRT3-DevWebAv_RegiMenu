@@ -102,3 +102,14 @@ Une fois déployé sur Render, naviguer normalement dans l'application fonctionn
 **La solution :**  
 Il ne s'agissait pas d'un problème de CORS ni du backend, mais du fonctionnement classique d'une SPA React : les routes comme `/favoris` n'existent que côté navigateur via React Router, alors que Render cherchait un fichier physique `/favoris` sur le serveur statique.  
 L'ajout d'une règle **Rewrite** (`/*` → `/index.html`) dans l'onglet *Redirects/Rewrites* du Static Site sur Render permet de renvoyer `index.html` sur toutes les URLs et de laisser React Router afficher la bonne page.
+
+---
+
+## 7. Limiter les tentatives de connexion sans verrouillage abusif (US 19)
+
+**Le problème :**  
+Protéger `/api/auth/login` contre le brute-force en verrouillant directement le compte en base de données (`status = SUSPENDED`) aurait permis à un attaquant de bloquer volontairement n'importe quel utilisateur (y compris l'administrateur) simplement en envoyant 5 mauvais mots de passe.
+
+**La solution :**  
+Mise en place d'un limiteur en mémoire (`LoginRateLimiter` via Caffeine, sans modification de la base de données) qui suit les échecs sur une fenêtre glissante de 15 minutes par couple `(IP, identifiant)` (5 essais) et par `IP` (20 essais), en tenant compte de l'en-tête `X-Forwarded-For` derrière le proxy Render.  
+En cas de dépassement, seule l'IP fautive reçoit une réponse `429 Too Many Requests` (`Retry-After`) affichée proprement sur la page de connexion, tandis que l'utilisateur légitime depuis une autre IP peut toujours se connecter et réinitialiser son compteur dès qu'il réussit.
