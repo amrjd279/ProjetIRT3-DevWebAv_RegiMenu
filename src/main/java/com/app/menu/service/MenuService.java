@@ -16,6 +16,7 @@ import com.app.menu.RecipeGateway;
 import com.app.menu.entity.DailyMeal;
 import com.app.menu.entity.DailyMenu;
 import com.app.menu.exception.MenuAlreadyValidatedException;
+import com.app.menu.exception.NoRecipesFoundException;
 import com.app.menu.model.MealDetailDto;
 import com.app.menu.model.MealDto;
 import com.app.menu.model.MealType;
@@ -104,6 +105,12 @@ public class MenuService {
             }
         }
 
+        if (generatedMeals.isEmpty()) {
+            log.warn("Aucune recette trouvée pour userId={} avec les tags : {}", userProfileId, tags);
+            throw new NoRecipesFoundException(
+                    "Aucune recette compatible n'a été trouvée avec vos préférences et allergies actuelles.");
+        }
+
         // Sauvegarde en base de données pour persistance au refresh
         DailyMenu dailyMenu = new DailyMenu(userProfileId, LocalDate.now());
         List<DailyMeal> entityMeals = generatedMeals.stream()
@@ -153,7 +160,10 @@ public class MenuService {
             return new MealsResponseDto(updatedMeals, false, null);
         }
 
-        return getTodayMenu(userProfileId);
+        log.warn("Aucune recette trouvée pour le créneau {} (userId={}) avec les tags : {}",
+                mealType, userProfileId, slotTags);
+        throw new NoRecipesFoundException(
+                "Aucune recette compatible n'a été trouvée pour ce créneau avec vos préférences actuelles.");
     }
 
     /**
