@@ -19,3 +19,9 @@ export const summarizeUserUsage = (user) => ({
   today: toCount(user?.requestCountToday),
   total: toCount(user?.requestCount),
 });
+
+/** Cumul des appels sans compte (visiteurs et comptes supprimés) : cumul global moins cumul des comptes. */
+export const countTotalWithoutAccount = (usage, users) => {
+  const totalByAccounts = users.reduce((sum, user) => sum + toCount(user.requestCount), 0);
+  return Math.max(0, toCount(usage?.requestCountTotal) - totalByAccounts);
+};

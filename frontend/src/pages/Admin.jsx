@@ -5,7 +5,7 @@ import {
   getSpoonacularUsage,
   suspendAdminUser
 } from '../services/api';
-import { summarizeUsage, summarizeUserUsage } from './adminUsage';
+import { countTotalWithoutAccount, summarizeUsage, summarizeUserUsage } from './adminUsage';
 import './Admin.css';
 
 export default function Admin() {
@@ -86,7 +86,6 @@ export default function Admin() {
       {usage && (
         <p className="admin-usage-note">
           Journée du {globalUsage.dayLabel}, remise à zéro à minuit UTC.
-          Dont {globalUsage.withoutAccountToday} sans compte (visiteurs ou comptes supprimés).
         </p>
       )}
 
@@ -142,6 +141,19 @@ export default function Admin() {
                   </tr>
                 );
               })}
+              {usage && (
+                <tr>
+                  <td>
+                    <strong>Utilisateurs non connectés</strong>
+                    <span>Visiteurs et comptes supprimés</span>
+                  </td>
+                  <td>—</td>
+                  <td>—</td>
+                  <td className="request-count">{globalUsage.withoutAccountToday}</td>
+                  <td className="request-count">{countTotalWithoutAccount(usage, users)}</td>
+                  <td>—</td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
